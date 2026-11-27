@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Anek_Latin } from "next/font/google";
 import dynamic from "next/dynamic";
 import "./globals.css";

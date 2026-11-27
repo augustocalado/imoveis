@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState, Suspense } from 'react';
 import { supabase, STORAGE_BUCKET } from '@/lib/supabase';
