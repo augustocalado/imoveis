@@ -65,7 +65,6 @@ import ThemeProvider from "@/components/ThemeProvider";
 
 const FloatingWhatsApp = dynamic(() => import("@/components/FloatingWhatsApp"));
 const LGPDConsent = dynamic(() => import("@/components/LGPDConsent"));
-const InitialSearchModal = dynamic(() => import("@/components/InitialSearchModal"));
 const GoogleAdsPixel = dynamic(() => import("@/components/GoogleAdsPixel"));
 
 export default function RootLayout({
@@ -83,7 +82,6 @@ export default function RootLayout({
                 </div>
                 <FloatingWhatsApp />
                 <LGPDConsent />
-                <InitialSearchModal />
                 <GoogleAdsPixel />
             </body>
         </html>
