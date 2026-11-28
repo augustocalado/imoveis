@@ -7,11 +7,18 @@ import CatalogClient from '@/components/CatalogClient';
 import { Star, ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
-    title: 'Imóveis com Piscina em Praia Grande | Lazer e Conforto',
-    description: 'Procurando casa ou apartamento com piscina em Praia Grande? Temos as melhores opções em condomínios com lazer completo ou casas isoladas.',
+    title: 'Imóveis com Piscina em Praia Grande SP | Casas e Apartamentos com Lazer',
+    description: 'Procurando casa ou apartamento com piscina em Praia Grande? Temos as melhores opções em condomínios clube com lazer completo ou casas isoladas com piscina privativa.',
+    alternates: {
+        canonical: 'https://www.katiaeflavioimoveis.com.br/imoveis-com-piscina-praia-grande',
+    },
     openGraph: {
         title: 'Imóveis com Piscina em Praia Grande | Diversão Garantida',
-        description: 'Encontre o imóvel ideal com área de lazer exclusiva ou compartilhada.',
+        description: 'Encontre o imóvel ideal com área de lazer exclusiva ou compartilhada em Praia Grande SP.',
+        url: 'https://www.katiaeflavioimoveis.com.br/imoveis-com-piscina-praia-grande',
+        siteName: 'Kátia e Flávio Imóveis',
+        locale: 'pt_BR',
+        type: 'website',
     },
 };
 

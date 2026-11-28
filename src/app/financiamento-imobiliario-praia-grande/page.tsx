@@ -7,11 +7,18 @@ import Footer from '@/components/Footer';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-    title: 'Financiamento Imobiliário em Praia Grande | Guia de Crédito',
-    description: 'Tudo sobre financiamento imobiliário em Praia Grande. Saiba como usar seu FGTS, taxas de juros dos principais bancos e documentação necessária.',
+    title: 'Financiamento Imobiliário em Praia Grande SP | Guia de Crédito e FGTS',
+    description: 'Tudo sobre financiamento imobiliário em Praia Grande. Saiba como usar seu FGTS, taxas de juros da Caixa e bancos privados, simulações e aprovação de crédito.',
+    alternates: {
+        canonical: 'https://www.katiaeflavioimoveis.com.br/financiamento-imobiliario-praia-grande',
+    },
     openGraph: {
         title: 'Financiamento Imobiliário em Praia Grande | Kátia e Flávio Imóveis',
         description: 'Seu guia definitivo para aprovação de crédito imobiliário e as melhores taxas do mercado.',
+        url: 'https://www.katiaeflavioimoveis.com.br/financiamento-imobiliario-praia-grande',
+        siteName: 'Kátia e Flávio Imóveis',
+        locale: 'pt_BR',
+        type: 'article',
     },
 };
 

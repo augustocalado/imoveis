@@ -7,11 +7,18 @@ import CatalogClient from '@/components/CatalogClient';
 import { Waves, Star, ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
-    title: 'Apartamento Frente Mar em Praia Grande | Melhores Opções com Vista',
-    description: 'Os melhores apartamentos frente ao mar em Praia Grande estão aqui. Viva com o pé na areia nos bairros mais nobres da cidade. Confira as ofertas.',
+    title: 'Apartamento Frente Mar em Praia Grande SP | Imóveis Pé na Areia à Venda',
+    description: 'Os melhores apartamentos frente ao mar em Praia Grande estão aqui. Viva com o pé na areia nos bairros Canto do Forte, Guilhermina, Boqueirão e Aviação.',
+    alternates: {
+        canonical: 'https://www.katiaeflavioimoveis.com.br/apartamento-frente-mar-praia-grande',
+    },
     openGraph: {
         title: 'Apartamento Frente Mar em Praia Grande | Vista Privilegiada',
         description: 'Catálogo exclusivo de imóveis pé na areia em Praia Grande SP.',
+        url: 'https://www.katiaeflavioimoveis.com.br/apartamento-frente-mar-praia-grande',
+        siteName: 'Kátia e Flávio Imóveis',
+        locale: 'pt_BR',
+        type: 'website',
     },
 };
 

@@ -95,12 +95,14 @@ export default async function Home() {
         "@type": "RealEstateAgent",
         "name": "Kátia e Flávio Imóveis",
         "image": "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=1200",
-        "@id": "https://www.katiaeflavioimoveis.com.br",
+        "@id": "https://www.katiaeflavioimoveis.com.br/#organization",
         "url": "https://www.katiaeflavioimoveis.com.br",
         "telephone": "+551334740000",
+        "priceRange": "R$ 150.000 - R$ 5.000.000+",
+        "description": "Imobiliária especializada exclusivamente na compra e venda de apartamentos, casas e lançamentos em Praia Grande SP. Atendimento de alta qualidade, segurança jurídica e assessoria completa.",
         "address": {
             "@type": "PostalAddress",
-            "streetAddress": "Canto do Forte",
+            "streetAddress": "Rua Fumio Miyazi, 141 - Sala 811 - Boqueirão",
             "addressLocality": "Praia Grande",
             "addressRegion": "SP",
             "postalCode": "11700-000",
@@ -108,9 +110,37 @@ export default async function Home() {
         },
         "geo": {
             "@type": "GeoCoordinates",
-            "latitude": -24.00,
-            "longitude": -46.40
+            "latitude": -24.0049,
+            "longitude": -46.4172
         },
+        "areaServed": {
+            "@type": "City",
+            "name": "Praia Grande",
+            "containedInPlace": {
+                "@type": "State",
+                "name": "São Paulo"
+            }
+        },
+        "knowsAbout": [
+            "Compra e venda de imóveis em Praia Grande",
+            "Apartamentos à venda em Praia Grande",
+            "Casas e coberturas em Praia Grande SP",
+            "Financiamento imobiliário e FGTS"
+        ],
+        "employee": [
+            {
+                "@type": "Person",
+                "name": "Katia Tavares",
+                "jobTitle": "Corretora de Imóveis",
+                "hasCredential": "CRECI 272148"
+            },
+            {
+                "@type": "Person",
+                "name": "Flávio Belchior",
+                "jobTitle": "Corretor de Imóveis",
+                "hasCredential": "CRECI 281330-F"
+            }
+        ],
         "openingHoursSpecification": {
             "@type": "OpeningHoursSpecification",
             "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -121,6 +151,27 @@ export default async function Home() {
             "https://www.facebook.com/katiaeflavioimoveis",
             "https://www.instagram.com/katiaeflavioimoveis"
         ]
+    };
+
+    const websiteJsonLd = {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://www.katiaeflavioimoveis.com.br/#website",
+        "name": "Kátia e Flávio Imóveis",
+        "url": "https://www.katiaeflavioimoveis.com.br",
+        "inLanguage": "pt-BR",
+        "description": "Encontre imóveis à venda em Praia Grande SP: apartamentos, casas, coberturas e lançamentos nos melhores bairros.",
+        "publisher": {
+            "@id": "https://www.katiaeflavioimoveis.com.br/#organization"
+        },
+        "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://www.katiaeflavioimoveis.com.br/imoveis?ref={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+        }
     };
 
     const initialData = {
@@ -140,6 +191,10 @@ export default async function Home() {
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            />
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
             />
             <HomeClient initialData={initialData} />
         </>

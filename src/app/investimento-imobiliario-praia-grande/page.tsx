@@ -8,11 +8,18 @@ import Link from 'next/link';
 import SearchBanner from '@/components/SearchBanner';
 
 export const metadata: Metadata = {
-    title: 'Investimento Imobiliário em Praia Grande | Rentabilidade e Mercado',
-    description: 'Descubra por que Praia Grande é o melhor lugar para investir em imóveis no litoral. Guia completo sobre rentabilidade, Airbnb e valorização imobiliária.',
+    title: 'Investimento Imobiliário em Praia Grande SP | Rentabilidade e Valorização',
+    description: 'Descubra por que Praia Grande é o melhor polo para investir em imóveis no litoral paulista. Guia sobre valorização patrimonial e segurança para investidores.',
+    alternates: {
+        canonical: 'https://www.katiaeflavioimoveis.com.br/investimento-imobiliario-praia-grande',
+    },
     openGraph: {
         title: 'Investimento Imobiliário em Praia Grande | Kátia e Flávio Imóveis',
-        description: 'Guia definitivo para investidores: rentabilidade em aluguel de temporada e valorização de lançamentos.',
+        description: 'Guia definitivo para investidores: valorização de lançamentos e segurança patrimonial em Praia Grande SP.',
+        url: 'https://www.katiaeflavioimoveis.com.br/investimento-imobiliario-praia-grande',
+        siteName: 'Kátia e Flávio Imóveis',
+        locale: 'pt_BR',
+        type: 'article',
     },
 };
 

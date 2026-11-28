@@ -360,7 +360,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                             }}
                             className="md:col-span-2 md:row-span-2 relative rounded-[32px] overflow-hidden group shadow-xl border border-slate-100 cursor-pointer h-[300px] md:h-[480px]"
                         >
-                            <img src={images[0]} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" alt="Principal" />
+                            <img src={images[0]} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" alt={`${property.title} - Foto Principal`} />
                             {property.video_url && (
                                 <button
                                     onClick={(e) => {
@@ -386,7 +386,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                                 }}
                                 className="relative rounded-[22px] overflow-hidden group shadow-lg border border-slate-100 cursor-pointer h-[140px] md:h-[220px]"
                             >
-                                <img src={images[1] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="Galeria 1" />
+                                <img src={images[1] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt={`${property.title} - Foto 2`} />
                             </div>
                             <div 
                                 onClick={() => {
@@ -395,7 +395,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                                 }}
                                 className="relative rounded-[22px] overflow-hidden group shadow-lg border border-slate-100 cursor-pointer h-[140px] md:h-[220px]"
                             >
-                                <img src={images[2] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="Galeria 2" />
+                                <img src={images[2] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt={`${property.title} - Foto 3`} />
                             </div>
                             <div
                                 onClick={() => {
@@ -404,7 +404,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                                 }}
                                 className="relative rounded-[22px] overflow-hidden group shadow-lg border border-slate-100 cursor-pointer h-[140px] md:h-[220px]"
                             >
-                                <img src={images[3] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="Galeria 3" />
+                                <img src={images[3] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt={`${property.title} - Foto 4`} />
                             </div>
                             <button 
                                 onClick={() => {
@@ -414,7 +414,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                                 aria-label={`Ver todas as ${images.length} fotos do imóvel`}
                                 className="relative rounded-[22px] overflow-hidden group shadow-lg border border-slate-100 h-[140px] md:h-[220px] text-center"
                             >
-                                <img src={images[4] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="Galeria 4" />
+                                <img src={images[4] || images[0]} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt={`${property.title} - Foto 5`} />
                                 <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-2">
                                     <span className="text-white font-black text-xs tracking-widest uppercase">Ver +</span>
                                     <span className="bg-white/20 backdrop-blur-sm text-white font-bold text-xs px-3 py-1 rounded-full border border-white/30">{images.length}</span>
@@ -602,7 +602,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                              <div className="pt-6 border-t border-slate-200">
                                 <div className="flex items-center gap-4">
                                     <div className="h-14 w-14 rounded-2xl bg-slate-200 overflow-hidden">
-                                        <img src={corretor?.avatar_url || 'https://i.pravatar.cc/150'} className="w-full h-full object-cover" alt="Corretor" />
+                                        <img src={corretor?.avatar_url || 'https://i.pravatar.cc/150'} className="w-full h-full object-cover" alt={`Corretor Responsável ${corretor?.full_name || 'Kátia e Flávio Imóveis'}`} />
                                     </div>
                                     <div>
                                         <p className="text-xs font-bold text-primary-900 tracking-widest">{corretor?.full_name || 'Kátia e Flávio'}</p>
@@ -628,7 +628,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                                 {relatedProperties.map((prop, i) => (
                                     <Link 
                                         key={i} 
-                                        href={`/imovel/${prop.slug}`} 
+                                        href={`/${prop.slug}`} 
                                         className="min-w-[85%] md:min-w-[calc(50%-1rem)] lg:min-w-[calc(25%-1.5rem)] snap-start group space-y-4"
                                     >
                                         <div className="aspect-[4/3] rounded-[40px] overflow-hidden shadow-xl border border-slate-100">

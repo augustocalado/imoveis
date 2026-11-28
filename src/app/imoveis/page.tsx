@@ -15,22 +15,30 @@ export async function generateMetadata(
     const type = resolvedSearchParams.type as string;
 
     let titleParts = [];
-    if (type === 'venda') titleParts.push('Venda de Imóveis');
-    else if (type === 'aluguel') titleParts.push('Aluguel de Imóveis');
-    else titleParts.push('Imóveis');
-
-    if (neighborhood) titleParts.push(`em ${neighborhood.split(',')[0]}`);
-    if (city) titleParts.push(`em ${city}`);
+    if (neighborhood) {
+        titleParts.push(`Imóveis à Venda no ${neighborhood.split(',')[0]} em Praia Grande`);
+    } else if (city && city.toLowerCase() !== 'praia grande') {
+        titleParts.push(`Imóveis à Venda em ${city}`);
+    } else {
+        titleParts.push('Imóveis à Venda em Praia Grande SP');
+    }
 
     const title = `${titleParts.join(' ')} | Kátia e Flávio Imóveis`;
-    const description = `Confira as melhores opções de ${titleParts.join(' ')}. Apartamentos, casas e lançamentos com os melhores preços da região.`;
+    const description = `Confira as melhores opções de ${titleParts.join(' ')}. Apartamentos, casas, coberturas e lançamentos com segurança jurídica e atendimento especializado.`;
 
     return {
         title,
         description,
+        alternates: {
+            canonical: 'https://www.katiaeflavioimoveis.com.br/imoveis',
+        },
         openGraph: {
             title,
             description,
+            url: 'https://www.katiaeflavioimoveis.com.br/imoveis',
+            siteName: 'Kátia e Flávio Imóveis',
+            locale: 'pt_BR',
+            type: 'website',
         },
     };
 }
