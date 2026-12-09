@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
+import { invalidateClientCache } from '@/lib/settings-client';
 import { Target, Check, Copy, ExternalLink, ShieldCheck, Sparkles, AlertCircle, HelpCircle } from 'lucide-react';
 
 interface GoogleAdsConfig {
@@ -68,6 +69,7 @@ export default function PixelConfigSection() {
 
             if (error) throw error;
 
+            invalidateClientCache('settings');
             setSaveSuccess(true);
             setTimeout(() => setSaveSuccess(false), 4000);
         } catch (err: any) {

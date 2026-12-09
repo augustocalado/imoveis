@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient } from '@/lib/settings-client';
+import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import {
@@ -59,9 +61,35 @@ const getFeatureIcon = (featureName: string) => {
 interface PropertyDetailsClientProps {
     initialProperty: any;
     slug: string;
+    initialSpecs?: any[];
+    initialRelatedProperties?: any[];
 }
 
-export default function PropertyDetailsClient({ initialProperty, slug }: PropertyDetailsClientProps) {
+const DEFAULT_SPECS = [
+    { id: 'rooms', label: 'Dorm', field: 'rooms', icon: 'Bed' },
+    { id: 'suites', label: 'Suítes', field: 'suites', icon: 'BedDouble' },
+    { id: 'parking', label: 'Vagas', field: 'parking_spaces', icon: 'Car' },
+    { id: 'bathrooms', label: 'WC', field: 'bathrooms', icon: 'Bath' },
+    { id: 'area', label: 'Área', field: 'area', icon: 'Maximize2', suffix: 'm²' }
+];
+
+function normalizeSpecs(list: any[]) {
+    const specs = [...(list || [])];
+    // Garantir que a Área Útil fique sempre por último
+    const areaIndex = specs.findIndex((s: any) => s.id === 'area' || s.field === 'area');
+    if (areaIndex > -1 && areaIndex !== specs.length - 1) {
+        const areaSpec = specs.splice(areaIndex, 1)[0];
+        specs.push(areaSpec);
+    }
+    return specs;
+}
+
+export default function PropertyDetailsClient({
+    initialProperty,
+    slug,
+    initialSpecs,
+    initialRelatedProperties,
+}: PropertyDetailsClientProps) {
     const router = useRouter();
 
     const [property, setProperty] = useState<any>(initialProperty);
@@ -77,8 +105,8 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
     const [isVideoOpen, setIsVideoOpen] = useState(false);
     const [isGalleryOpen, setIsGalleryOpen] = useState(false);
     const [currentGalleryIndex, setCurrentGalleryIndex] = useState(0);
-    const [relatedProperties, setRelatedProperties] = useState<any[]>([]);
-    const [specs, setSpecs] = useState<any[]>([]);
+    const [relatedProperties, setRelatedProperties] = useState<any[]>(initialRelatedProperties || []);
+    const [specs, setSpecs] = useState<any[]>(normalizeSpecs(initialSpecs || []));
     const [showLeadModal, setShowLeadModal] = useState(false);
     const [redirectAfterLead, setRedirectAfterLead] = useState(false);
 
@@ -96,8 +124,14 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
     };
 
     useEffect(() => {
+        let active = true;
+
         const fetchUserDataAndRelated = async () => {
-            const { data: { user: currentUser } } = await supabase.auth.getUser();
+            // Leitura local da sessão: evita uma chamada de Auth ao Supabase
+            // a cada visita a página de imóvel.
+            const { data: { session } } = await supabase.auth.getSession();
+            const currentUser = session?.user ?? null;
+            if (!active) return;
             setUser(currentUser);
 
             if (currentUser) {
@@ -106,7 +140,7 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                     .select('*')
                     .eq('id', currentUser.id)
                     .single();
-                setUserProfile(profile);
+                if (active) setUserProfile(profile);
             }
 
             // Se não veio dado do servidor, busca agora (fallback)
@@ -117,7 +151,8 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
                     .select('*, corretor:profiles!corretor_id(*)')
                     .eq('slug', slug)
                     .single();
-                
+
+                if (!active) return;
                 if (prop) {
                     setProperty(prop);
                     setCorretor(prop.corretor);
@@ -126,43 +161,39 @@ export default function PropertyDetailsClient({ initialProperty, slug }: Propert
             }
 
             if (currentProp) {
-                // Busca imóveis relacionados (mesmo bairro ou mesma cidade)
-                const { data: related } = await supabase
-                    .from('properties')
-                    .select('*')
-                    .or(`neighborhood.eq."${currentProp.neighborhood}",city.eq."${currentProp.city}"`)
-                    .neq('id', currentProp.id)
-                    .limit(4);
-                
-                if (related) setRelatedProperties(related);
+                // Relacionados já vêm do servidor; só busca no cliente se o
+                // componente for usado sem os dados pré-carregados.
+                if (typeof initialRelatedProperties === 'undefined') {
+                    const { data: related } = await supabase
+                        .from('properties')
+                        .select('id, slug, title, price, neighborhood, city, images')
+                        .in('status', AVAILABLE_PROPERTY_STATUSES)
+                        .neq('id', currentProp.id)
+                        .order('created_at', { ascending: false })
+                        .limit(4);
 
-                // Busca as especificações configuradas
-                const { data: specsData } = await supabase.from('site_settings').select('value').eq('key', 'property_specs').single();
-                let finalSpecs = specsData?.value || [
-                    { id: 'rooms', label: 'Dorm', field: 'rooms', icon: 'Bed' },
-                    { id: 'suites', label: 'Suítes', field: 'suites', icon: 'BedDouble' },
-                    { id: 'parking', label: 'Vagas', field: 'parking_spaces', icon: 'Car' },
-                    { id: 'bathrooms', label: 'WC', field: 'bathrooms', icon: 'Bath' },
-                    { id: 'area', label: 'Área', field: 'area', icon: 'Maximize2', suffix: 'm²' }
-                ];
-
-                // Garantir que a Área Útil fique sempre por último
-                const areaIndex = finalSpecs.findIndex((s: any) => s.id === 'area' || s.field === 'area');
-                if (areaIndex > -1 && areaIndex !== finalSpecs.length - 1) {
-                    const areaSpec = finalSpecs.splice(areaIndex, 1)[0];
-                    finalSpecs.push(areaSpec);
+                    if (active && related) setRelatedProperties(related);
                 }
-                
-                setSpecs(finalSpecs);
-            }
-            setIsLoading(false);
 
-            // Registra imóvel como visto recentemente (remarketing local)
-            if (currentProp) trackPropertyView(currentProp);
+                // Especificações também vêm do servidor/cache compartilhado.
+                if (typeof initialSpecs === 'undefined') {
+                    const settings = await getSiteSettingsClient();
+                    if (active) setSpecs(normalizeSpecs(settings.property_specs || DEFAULT_SPECS));
+                }
+
+                if (active) trackPropertyView(currentProp);
+            }
+            if (active) setIsLoading(false);
         };
 
         fetchUserDataAndRelated();
-    }, [slug, property]);
+
+        return () => {
+            active = false;
+        };
+        // `property` deixa de ser dependência: o fallback já é tratado dentro
+        // do efeito, evitando a execução duplicada após o setProperty.
+    }, [slug]);
 
     const isAuthorizedToSeeAddress = userProfile?.role === 'corretor' || userProfile?.role === 'admin';
 

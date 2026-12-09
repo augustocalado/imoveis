@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase-server';
+import { supabaseFeed } from '@/lib/supabase-feed';
 
-export const revalidate = 3600;
+// O portal consome o feed no máximo algumas vezes por dia. Uma varredura a
+// cada 6 horas evita ler a tabela inteira (com imagens) de hora em hora.
+export const revalidate = 21600;
 
 export async function GET() {
     try {
         // Fetch all available properties
-        const { data: properties, error } = await supabaseServer
+        const { data: properties, error } = await supabaseFeed
             .from('properties')
             .select('*')
             .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível'])
@@ -89,7 +91,7 @@ export async function GET() {
         return new NextResponse(xml, {
             headers: {
                 'Content-Type': 'application/xml',
-                'Cache-Control': 's-maxage=3600, stale-while-revalidate',
+                'Cache-Control': 's-maxage=21600, stale-while-revalidate=86400',
             },
         });
     } catch (error) {

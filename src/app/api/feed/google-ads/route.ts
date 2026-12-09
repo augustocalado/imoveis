@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase-server';
+import { supabaseFeed } from '@/lib/supabase-feed';
+import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
+import { PROPERTY_CARD_COLUMNS, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 3600; // Cache 1 hora
+// Não usar `force-dynamic`: ele obriga uma varredura completa da tabela a
+// cada requisição do Google. Com ISR o feed é gerado no máximo a cada 6 horas.
+export const revalidate = 21600;
 
 /**
  * Feed de Dados para Remarketing Dinâmico do Google Ads (Rede de Display)
@@ -17,14 +20,22 @@ export async function GET(request: Request) {
         const { searchParams } = new URL(request.url);
         const format = searchParams.get('format') || 'csv';
 
-        // Busca todos os imóveis disponíveis
-        const { data: properties, error } = await supabaseServer
-            .from('properties')
-            .select('*')
-            .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível'])
-            .order('created_at', { ascending: false });
+        // Busca todos os imóveis disponíveis apenas com as colunas do feed.
+        const build = (columns: string) =>
+            supabaseFeed
+                .from('properties')
+                .select(columns)
+                .in('status', AVAILABLE_PROPERTY_STATUSES)
+                .order('created_at', { ascending: false });
+
+        let { data: properties, error } = await build(PROPERTY_CARD_COLUMNS);
+        if (isMissingColumnError(error)) {
+            ({ data: properties, error } = await build('*'));
+        }
 
         if (error) throw error;
+
+        const normalizedProperties = (properties || []).map(normalizeCardProperty);
 
         const siteUrl = 'https://www.katiaeflavioimoveis.com.br';
 
@@ -50,7 +61,7 @@ export async function GET(request: Request) {
                 return `"${s}"`;
             };
 
-            const rows = (properties || []).map((prop) => {
+            const rows = normalizedProperties.map((prop) => {
                 const listingId = prop.reference_id || prop.id;
                 const title = prop.title || 'Imóvel em Praia Grande';
                 const finalUrl = `${siteUrl}/${prop.slug || prop.id}`;
@@ -85,7 +96,7 @@ export async function GET(request: Request) {
                 headers: {
                     'Content-Type': 'text/csv; charset=utf-8',
                     'Content-Disposition': 'inline; filename="google-ads-real-estate-feed.csv"',
-                    'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+                    'Cache-Control': 'public, s-maxage=21600, stale-while-revalidate=86400',
                 },
             });
         }
@@ -98,7 +109,7 @@ export async function GET(request: Request) {
         <link>${siteUrl}</link>
         <description>Feed de Imóveis para Remarketing Dinâmico e Rede de Display</description>`;
 
-        (properties || []).forEach((prop) => {
+        normalizedProperties.forEach((prop) => {
             const listingId = prop.reference_id || prop.id;
             const finalUrl = `${siteUrl}/${prop.slug || prop.id}`;
             const imageUrl = prop.images?.[0] || '';
@@ -126,7 +137,7 @@ export async function GET(request: Request) {
             status: 200,
             headers: {
                 'Content-Type': 'application/xml; charset=utf-8',
-                'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+                'Cache-Control': 'public, s-maxage=21600, stale-while-revalidate=86400',
             },
         });
     } catch (error: any) {

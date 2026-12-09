@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { supabase, STORAGE_BUCKET } from '@/lib/supabase';
+import { invalidateClientCache } from '@/lib/settings-client';
 import { uploadFileToR2 } from '@/lib/upload';
 import { deleteObjectFromR2, R2_PUBLIC_URL } from '@/lib/r2';
 import { optimizeImage } from '@/lib/imageOptimizer';
@@ -30,6 +31,7 @@ import VisitsManagement from '@/components/admin/VisitsManagement';
 import AdminSearchBar from '@/components/admin/AdminSearchBar';
 import GlobalSearch from '@/components/GlobalSearch';
 import { normalizeNeighborhoodList, getRawNeighborhoodVariants } from '@/utils/neighborhood';
+import { PROPERTY_CARD_COLUMNS, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
 
 type Tab = 'overview' | 'imoveis' | 'blog' | 'crm' | 'financeiro' | 'agenda' | 'documentos' | 'parceiros' | 'config' | 'marketing' | 'integracao' | 'smart-leads' | 'perfil';
 type ConfigTab = 'visual' | 'contatos' | 'home' | 'sobre' | 'master' | 'sede' | 'bairros' | 'chat_ai' | 'features' | 'specs' | 'pixels';
@@ -137,9 +139,10 @@ function AdminDashboardContent() {
 
     const fetchProperties = async (search?: string, filters?: any) => {
         try {
+            const build = (columns: string) => {
             let query = supabase
                 .from('properties')
-                .select('*, profiles!corretor_id(full_name)')
+                .select(columns)
                 .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL'])
                 .order('created_at', { ascending: false });
 
@@ -246,8 +249,16 @@ function AdminDashboardContent() {
                 }
             }
 
-            const { data } = await query;
-            setProperties(data || []);
+            return query;
+            };
+
+            // Painel não precisa das ~23 imagens nem da descrição completa de
+            // cada imóvel: isso sozinho passava de 3 MB por carregamento.
+            let { data, error } = await build(`${PROPERTY_CARD_COLUMNS},is_featured,profiles!corretor_id(full_name)`);
+            if (isMissingColumnError(error)) {
+                ({ data } = await build('*, profiles!corretor_id(full_name)'));
+            }
+            setProperties((data || []).map(normalizeCardProperty));
         } catch (err) {
             console.error('Erro ao buscar imóveis:', err);
         }
@@ -1733,6 +1744,7 @@ function ThemeConfigSection() {
         await supabase.from('site_settings').upsert({ key: 'site_theme', value: theme });
         await supabase.from('site_settings').upsert({ key: 'site_logo', value: logoUrl });
         await supabase.from('site_settings').upsert({ key: 'site_favicon', value: faviconUrl });
+        invalidateClientCache('settings');
         setIsSaving(false);
         alert('Identidade visual atualizada com sucesso!');
     };
@@ -1918,6 +1930,7 @@ function HomeSettingsSection() {
     const handleSave = async () => {
         setIsSaving(true);
         const { error } = await supabase.from('site_settings').upsert({ key: 'home_config', value: config });
+        invalidateClientCache('settings');
         setIsSaving(false);
         setIsSaving(false);
         if (error) fireToast('Erro ao salvar configurações: ' + error.message, 'error');
@@ -2089,6 +2102,7 @@ function ContactSettingsSection() {
     const handleSave = async () => {
         setIsSaving(true);
         const { error } = await supabase.from('site_settings').upsert({ key: 'site_contact', value: contact });
+        invalidateClientCache('settings');
         setIsSaving(false);
         if (error) fireToast('Erro ao salvar contatos: ' + error.message, 'error');
         else fireToast('Informações de contato atualizadas!', 'success');
@@ -2209,6 +2223,7 @@ function HomeConfigSection() {
     const handleSave = async () => {
         setIsSaving(true);
         const { error } = await supabase.from('site_settings').upsert({ key: 'home_hero', value: settings });
+        invalidateClientCache('settings');
         setIsSaving(false);
         if (!error) fireToast('Configurações salvas com sucesso!', 'success');
         else fireToast('Erro ao salvar: ' + error.message, 'error');
@@ -2391,6 +2406,7 @@ function MasterLogoSection() {
             const { error: dbError } = await supabase
                 .from('site_settings')
                 .upsert({ key: 'site_logo', value: publicUrl });
+            invalidateClientCache('settings');
 
             if (dbError) throw dbError;
 
@@ -2451,6 +2467,7 @@ function MasterLogoSection() {
                                         setTheme({ ...theme, logo_height: newHeight });
                                         // Auto-save height for convenience in Master section
                                         await supabase.from('site_settings').upsert({ key: 'site_theme', value: { ...theme, logo_height: newHeight } });
+                                        invalidateClientCache('settings');
                                     }}
                                     className="flex-1 h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-amber-500"
                                 />
@@ -2499,6 +2516,7 @@ function HQConfigSection() {
     const handleSave = async () => {
         setIsSaving(true);
         const { error } = await supabase.from('site_settings').upsert({ key: 'home_hq', value: settings });
+        invalidateClientCache('settings');
         setIsSaving(false);
         if (error) fireToast('Erro ao salvar: ' + error.message, 'error');
         else fireToast('Informações da Sede atualizadas com sucesso!');
@@ -2585,6 +2603,7 @@ function LocationsConfigSection() {
     const handleSave = async () => {
         setIsSaving(true);
         const { error } = await supabase.from('site_settings').upsert({ key: 'site_locations', value: cities });
+        invalidateClientCache('settings');
         setIsSaving(false);
         if (error) fireToast('Erro ao salvar: ' + error.message, 'error');
         else fireToast('Localidades atualizadas com sucesso!');
@@ -2700,6 +2719,7 @@ function AboutConfigSection() {
     const handleSave = async () => {
         setIsSaving(true);
         const { error } = await supabase.from('site_settings').upsert({ key: 'about_us', value: settings });
+        invalidateClientCache('settings');
         setIsSaving(false);
         if (error) fireToast('Erro ao salvar: ' + error.message, 'error');
         else fireToast('Página Sobre Nós atualizada com sucesso!');
@@ -4206,6 +4226,7 @@ function SpecsConfigSection() {
     const handleSaveSpecs = async (newSpecs: any[]) => {
         setIsSaving(true);
         const { error } = await supabase.from('site_settings').upsert({ key: 'property_specs', value: newSpecs });
+        invalidateClientCache('settings');
         if (!error) {
             setSpecs(newSpecs);
             fireToast('Atributos atualizados com sucesso!');

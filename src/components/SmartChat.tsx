@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 import { MessageSquare, MessageCircle, X, Send, ShieldCheck, ArrowRight, User, Phone, MapPin, Search, Home as HomeIcon } from 'lucide-react';
 import clsx from 'clsx';
 import { v4 as uuidv4 } from 'uuid';
@@ -59,8 +59,8 @@ export default function SmartChat() {
         setSessionId(uuidv4());
         
         const initChat = async () => {
-             const { data: dbConfig } = await supabase.from('site_settings').select('value').eq('key', 'chat_config').single();
-             const conf = dbConfig?.value || config;
+             const settings = await getSiteSettingsClient();
+             const conf = settings.chat_config || config;
              setConfig(conf);
              
              if (pathname?.includes('/imovel/')) {

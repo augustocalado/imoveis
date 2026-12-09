@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 import Link from 'next/link';
 import { Mail, MapPin, Phone, Instagram, Facebook, ArrowRight, Loader2, CheckCircle2, Youtube, Linkedin } from 'lucide-react';
 
@@ -22,15 +22,13 @@ export default function Footer() {
 
     useEffect(() => {
         const fetchData = async () => {
-            const { data } = await supabase.from('site_settings').select('key, value');
-            if (data) {
-                const logo = data.find(s => s.key === 'site_logo');
-                if (logo) setLogoUrl(logo.value);
-                const contactInfo = data.find(s => s.key === 'site_contact');
-                if (contactInfo) setContact(prev => ({ ...prev, ...contactInfo.value }));
-                const themeData = data.find(s => s.key === 'site_theme');
-                if (themeData) setTheme(themeData.value);
-            }
+            const settings = await getSiteSettingsClient();
+            const logo = settings.site_logo;
+            if (logo) setLogoUrl(logo);
+            const contactInfo = settings.site_contact;
+            if (contactInfo) setContact(prev => ({ ...prev, ...contactInfo }));
+            const themeData = settings.site_theme;
+            if (themeData) setTheme(themeData);
         };
         fetchData();
     }, []);

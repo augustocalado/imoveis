@@ -1,10 +1,31 @@
 import { Metadata, ResolvingMetadata } from 'next';
 import { cache } from 'react';
 import { supabaseServer } from '@/lib/supabase-server';
+import { getSiteSettings } from '@/lib/site-settings';
+import { getRelatedProperties } from '@/lib/public-data';
 import PropertyDetailsClient from '@/components/PropertyDetailsClient';
 import { notFound, redirect } from 'next/navigation';
 
-export const revalidate = 300;
+// Campos internos que não devem ser serializados para o navegador.
+const PRIVATE_PROPERTY_FIELDS = [
+    'owner_name',
+    'owner_address',
+    'owner_contact',
+    'owner_document',
+    'observations',
+    'keys_location',
+    'capturer',
+    'marketing_source',
+] as const;
+
+function toPublicProperty(property: any) {
+    if (!property) return property;
+    const clone = { ...property };
+    for (const field of PRIVATE_PROPERTY_FIELDS) delete clone[field];
+    return clone;
+}
+
+export const revalidate = 1800;
 
 interface Props {
     params: Promise<{ slug: string }>;
@@ -194,6 +215,17 @@ export default async function Page({ params }: Props) {
         ]
     };
 
+    // Configurações e imóveis relacionados são resolvidos no servidor (com
+    // cache) e enviados prontos ao cliente, eliminando 3 consultas por visita.
+    const [settings, relatedProperties] = await Promise.all([
+        getSiteSettings(),
+        getRelatedProperties({
+            id: property.id,
+            neighborhood: property.neighborhood,
+            city: property.city,
+        }),
+    ]);
+
     return (
         <>
             <script
@@ -204,7 +236,12 @@ export default async function Page({ params }: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsSchema) }}
             />
-            <PropertyDetailsClient initialProperty={property} slug={slug} />
+            <PropertyDetailsClient
+                initialProperty={toPublicProperty(property)}
+                slug={slug}
+                initialSpecs={settings.property_specs}
+                initialRelatedProperties={relatedProperties}
+            />
         </>
     );
 }

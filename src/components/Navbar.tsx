@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { House, LayoutDashboard, LogOut, Phone, User, MessageCircle, Mail, Instagram, Facebook, Menu, Search, X, Youtube, Linkedin, Plus } from 'lucide-react';
 import { useEffect, useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 import NotificationBell from './NotificationBell';
 import GlobalSearch from './GlobalSearch';
 import clsx from 'clsx';
@@ -50,7 +51,11 @@ export default function Navbar() {
         window.addEventListener('scroll', handleScroll);
 
         const fetchData = async () => {
-            const { data: { user } } = await supabase.auth.getUser();
+            // `getSession` lê o cookie/localStorage. `getUser` faria uma
+            // chamada de rede ao Supabase em toda página, mesmo para quem
+            // não está logado — e isso consumia Disk IO.
+            const { data: { session } } = await supabase.auth.getSession();
+            const user = session?.user ?? null;
             setUser(user);
             if (user) {
                 const { data: profileData } = await supabase
@@ -61,25 +66,25 @@ export default function Navbar() {
                 setProfile(profileData);
             }
 
-            // Fetch dynamic settings
-            const { data: settings } = await supabase
-                .from('site_settings')
-                .select('key, value');
-            
-            if (settings) {
-                const logoSetting = settings.find(s => s.key === 'site_logo');
-                if (logoSetting) setLogoUrl(logoSetting.value);
-                
-                const contactSetting = settings.find(s => s.key === 'site_contact');
-                if (contactSetting) setContact(prev => ({ ...prev, ...contactSetting.value }));
+            // Configurações vêm do cache compartilhado (1 consulta por janela)
+            const settings = await getSiteSettingsClient();
 
-                const themeSetting = settings.find(s => s.key === 'site_theme');
-                if (themeSetting) setTheme(themeSetting.value);
-            }
+            const logoSetting = settings.site_logo;
+            if (logoSetting) setLogoUrl(logoSetting);
+
+            const contactSetting = settings.site_contact;
+            if (contactSetting) setContact(prev => ({ ...prev, ...contactSetting }));
+
+            const themeSetting = settings.site_theme;
+            if (themeSetting) setTheme(themeSetting);
         };
         fetchData();
 
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event: any, session: any) => {
+            // O evento INITIAL_SESSION dispara logo após o fetchData inicial;
+            // ignorá-lo evita uma segunda leitura de usuário/perfil na montagem.
+            if (event === 'INITIAL_SESSION') return;
+
             setUser(session?.user ?? null);
             if (session?.user) {
                 fetchData();

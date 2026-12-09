@@ -19,7 +19,7 @@ async function getInventory() {
     try {
         const { data: props, error } = await supabase
             .from('properties')
-            .select('id, title, category, property_type, type, neighborhood, city, location, price, bedrooms, description, slug, created_at')
+            .select('id, title, category, type, neighborhood, city, price, rooms, description, slug, created_at')
             .order('created_at', { ascending: false })
             .limit(50);
             
@@ -29,9 +29,9 @@ async function getInventory() {
         }
             
         if (props && props.length > 0) {
-            return props.map(p => {
-                const tipo = p.category || p.property_type || p.type || 'Imóvel';
-                const local = p.neighborhood || p.city || p.location || 'Bairro a consultar';
+            const inventoryText = props.map(p => {
+                const tipo = p.category || p.type || 'Imóvel';
+                const local = p.neighborhood || p.city || 'Bairro a consultar';
                 
                 let preco = 'Sob Consulta';
                 if (p.price) {
@@ -47,7 +47,7 @@ async function getInventory() {
                     }
                 }
 
-                const detalhes = p.bedrooms ? ` | Quartos: ${p.bedrooms}` : '';
+                const detalhes = p.rooms ? ` | Quartos: ${p.rooms}` : '';
                 const desc = p.description ? ` | Desc: ${p.description.substring(0, 100)}...` : '';
                 const urlCode = p.slug || p.id || 'notfound';
                 const ref = (p.id || '000000').substring(0, 6).toUpperCase();

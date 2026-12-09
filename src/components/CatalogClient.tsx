@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
-import { supabase } from '@/lib/supabase';
+import { useEffect, useRef, useState, Suspense } from 'react';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 import Footer from '@/components/Footer';
 import {
     MapPin, Bed, Maximize2, Loader2, Building2, LayoutGrid, List, X
@@ -11,7 +11,7 @@ import { useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
 import GlobalSearch from './GlobalSearch';
 import PropertyCard from '@/components/PropertyCard';
-import { getRawNeighborhoodVariants } from '@/utils/neighborhood';
+import { normalizeCardProperty } from '@/lib/property-columns';
 
 function CatalogResults() {
     const searchParams = useSearchParams();
@@ -23,148 +23,49 @@ function CatalogResults() {
     const [isVideoOpen, setIsVideoOpen] = useState(false);
     const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
     const [specs, setSpecs] = useState<any[]>([]);
+    const requestId = useRef(0);
 
     const PAGE_SIZE = 36;
 
-    const buildQuery = () => {
-        const neighborhood = searchParams.get('neighborhood');
-        const maxPrice = searchParams.get('maxPrice');
-        const ref = searchParams.get('ref');
-        const cat = searchParams.get('cat');
-        const rooms = searchParams.get('rooms');
-        const parking = searchParams.get('parking');
-        const elevator = searchParams.get('elevator');
-        const furnished = searchParams.get('furnished');
-        const seaView = searchParams.get('sea_view');
-
-        let query = supabase
-            .from('properties')
-            .select('*, profiles!corretor_id(full_name)')
-            .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL']);
-
-        if (filter !== 'todos') {
-            query = query.eq('type', filter);
-        }
-
-        if (ref) {
-            const cleanRef = ref.trim().toUpperCase();
-            const searchTerms = [
-                `reference_id.ilike.%${cleanRef}%`,
-                `title.ilike.%${cleanRef}%`
-            ];
-            if (/^\d+$/.test(cleanRef)) {
-                searchTerms.push(`reference_id.ilike.%KF%${cleanRef}%`);
-            }
-            query = query.or(searchTerms.join(','));
-        } else {
-            if (neighborhood) {
-                const list = neighborhood.split(',');
-                const allVariants = getRawNeighborhoodVariants(list);
-                query = query.in('neighborhood', allVariants);
-            }
-
-            if (maxPrice) {
-                query = query.lte('price', parseFloat(maxPrice));
-            }
-
-            if (cat) {
-                const catList = cat.split(',');
-                if (catList.length === 1) {
-                    query = query.eq('category', catList[0]);
-                } else {
-                    query = query.in('category', catList);
-                }
-            }
-
-            if (rooms) {
-                const roomList = rooms.split(',').map(r => parseInt(r));
-                const has4Plus = roomList.includes(4);
-                const exactRooms = roomList.filter(r => r < 4);
-
-                if (has4Plus && exactRooms.length > 0) {
-                    const conditions = [
-                        ...exactRooms.map(r => `rooms.eq.${r}`),
-                        'rooms.gte.4'
-                    ].join(',');
-                    query = query.or(conditions);
-                } else if (has4Plus) {
-                    query = query.gte('rooms', 4);
-                } else if (exactRooms.length === 1) {
-                    query = query.eq('rooms', exactRooms[0]);
-                } else if (exactRooms.length > 1) {
-                    query = query.in('rooms', exactRooms);
-                }
-            }
-
-            if (parking) {
-                const pList = parking.split(',').map(p => parseInt(p));
-                const has5Plus = pList.includes(5);
-                const exactP = pList.filter(p => p < 5);
-
-                if (has5Plus && exactP.length > 0) {
-                    const conditions = [
-                        ...exactP.map(p => `parking_spaces.eq.${p}`),
-                        'parking_spaces.gte.5'
-                    ].join(',');
-                    query = query.or(conditions);
-                } else if (has5Plus) {
-                    query = query.gte('parking_spaces', 5);
-                } else if (exactP.length === 1) {
-                    query = query.eq('parking_spaces', exactP[0]);
-                } else if (exactP.length > 1) {
-                    query = query.in('parking_spaces', exactP);
-                }
-            }
-
-            if (elevator === 'true' || elevator === 'sim') {
-                query = query.or('features.cs.{"Elevador"},features.cs.{"Elevador Social"},features.cs.{"Elevador de Serviço"}');
-            } else if (elevator === 'false' || elevator === 'nao') {
-                query = query.not('features', 'cs', '{"Elevador"}')
-                             .not('features', 'cs', '{"Elevador Social"}')
-                             .not('features', 'cs', '{"Elevador de Serviço"}');
-            }
-
-            if (furnished === 'sim') {
-                query = query.or('features.cs.{"Mobiliado"},features.cs.{"Semi-Mobiliado"},features.cs.{"Móveis Planejados"},title.ilike.%mobiliado%,description.ilike.%mobiliado%');
-            } else if (furnished === 'nao') {
-                query = query.not('features', 'cs', '{"Mobiliado"}');
-            }
-
-            if (seaView) {
-                const list = seaView.split(',');
-                const conditions: string[] = [];
-                if (list.includes('beira_mar')) {
-                    conditions.push('features.cs.{"Frente mar"}', 'title.ilike.%beira mar%', 'title.ilike.%frente mar%', 'description.ilike.%beira mar%', 'description.ilike.%frente mar%');
-                }
-                if (list.includes('lateral_mar')) {
-                    conditions.push('title.ilike.%lateral mar%', 'title.ilike.%lateral ao mar%', 'description.ilike.%lateral mar%', 'description.ilike.%lateral ao mar%');
-                }
-                if (list.includes('vista_mar')) {
-                    conditions.push('features.cs.{"Vista para o mar"}', 'features.cs.{"Vista total para o mar"}', 'title.ilike.%vista mar%', 'title.ilike.%vista para o mar%', 'description.ilike.%vista para o mar%');
-                }
-                if (conditions.length > 0) {
-                    query = query.or(conditions.join(','));
-                }
-            }
-        }
-
-        return query.order('created_at', { ascending: false });
+    /**
+     * A consulta agora passa por `/api/properties`, que é cacheada no CDN.
+     * Antes cada visitante/filtro consultava o Supabase direto.
+     */
+    const buildUrl = (from: number) => {
+        const params = new URLSearchParams(searchParams.toString());
+        if (filter !== 'todos') params.set('type', filter);
+        params.set('from', String(from));
+        params.set('to', String(from + PAGE_SIZE));
+        return `/api/properties?${params.toString()}`;
     };
 
     const fetchProperties = async () => {
+        const currentRequest = ++requestId.current;
         setIsLoading(true);
 
-        const { data, error } = await buildQuery().range(0, PAGE_SIZE - 1);
-        if (error) console.error("Search Error:", error);
+        // Busca PAGE_SIZE + 1 para saber se existe próxima página sem
+        // executar um COUNT(*) extra a cada carregamento.
+        try {
+            const res = await fetch(buildUrl(0));
+            const payload = await res.json();
+            if (currentRequest !== requestId.current) return;
 
-        const list = data || [];
-        setProperties(list);
-        setHasMore(list.length === PAGE_SIZE);
+            const rawList = payload?.data || [];
+            setProperties(rawList.slice(0, PAGE_SIZE).map(normalizeCardProperty));
+            setHasMore(rawList.length > PAGE_SIZE);
+        } catch (err) {
+            console.error("Search Error:", err);
+            setProperties([]);
+            setHasMore(false);
+        }
         setIsLoading(false);
 
-        // Fetch specs once per search
-        const { data: specsData } = await supabase.from('site_settings').select('value').eq('key', 'property_specs').single();
-        if (specsData && specsData.value) setSpecs(specsData.value);
+        // Configurações vêm do cache compartilhado (1 consulta por sessão/janela),
+        // em vez de uma nova consulta a cada busca.
+        const settings = await getSiteSettingsClient();
+        if (currentRequest !== requestId.current) return;
+
+        if (settings.property_specs) setSpecs(settings.property_specs);
         else setSpecs([
             { id: 'area', label: 'Área', field: 'area', icon: 'Maximize2', suffix: 'm²' },
             { id: 'rooms', label: 'Dorm', field: 'rooms', icon: 'Bed' },
@@ -178,23 +79,30 @@ function CatalogResults() {
         if (isLoadingMore || !hasMore) return;
         setIsLoadingMore(true);
 
+        const currentRequest = requestId.current;
         const from = properties.length;
-        const to = from + PAGE_SIZE - 1;
 
-        const { data, error } = await buildQuery().range(from, to);
-        if (error) {
-            console.error("Load More Error:", error);
-        } else {
-            const nextBatch = data || [];
+        try {
+            const res = await fetch(buildUrl(from));
+            const payload = await res.json();
+            if (currentRequest !== requestId.current) {
+                setIsLoadingMore(false);
+                return;
+            }
+
+            const rawBatch = payload?.data || [];
+            const nextBatch = rawBatch.slice(0, PAGE_SIZE).map(normalizeCardProperty);
             setProperties(prev => [...prev, ...nextBatch]);
-            setHasMore(nextBatch.length === PAGE_SIZE);
+            setHasMore(rawBatch.length > PAGE_SIZE);
+        } catch (err) {
+            console.error("Load More Error:", err);
         }
         setIsLoadingMore(false);
     };
 
     useEffect(() => {
         fetchProperties();
-    }, [filter, searchParams]);
+    }, [filter, searchParams.toString()]);
 
     return (
         <main className="min-h-screen bg-slate-50">
@@ -335,28 +243,6 @@ function CatalogResults() {
                     </div>
                 )}
             </section>
-
-            {/* Video Modal */}
-            {isVideoOpen && selectedVideo && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-primary-900/95 backdrop-blur-2xl" onClick={() => setIsVideoOpen(false)} />
-                    <div className="relative w-full max-w-5xl aspect-video bg-black rounded-[40px] overflow-hidden shadow-3xl border border-white/10">
-                        <button 
-                            onClick={() => setIsVideoOpen(false)}
-                            className="absolute top-6 right-6 h-12 w-12 bg-white/10 hover:bg-white text-white hover:text-primary-900 rounded-full flex items-center justify-center backdrop-blur-md transition-all z-10 border border-white/20"
-                        >
-                            <X className="h-6 w-6" />
-                        </button>
-                        <iframe
-                            src={selectedVideo.includes('youtube.com') || selectedVideo.includes('youtu.be') 
-                                ? `https://www.youtube.com/embed/${selectedVideo.split('v=')[1]?.split('&')[0] || selectedVideo.split('/').pop()}?autoplay=1`
-                                : selectedVideo}
-                            className="w-full h-full"
-                            allow="autoplay; fullscreen"
-                        />
-                    </div>
-                </div>
-            )}
 
             {/* Video Modal */}
             {isVideoOpen && selectedVideo && (

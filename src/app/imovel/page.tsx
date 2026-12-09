@@ -3,6 +3,8 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
+import { PROPERTY_CARD_COLUMNS, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
 import Navbar from '@/components/Navbar';
 import {
     Search, SlidersHorizontal, MapPin,
@@ -55,19 +57,28 @@ function PropertiesListContent() {
 
     const fetchProperties = async () => {
         setIsLoading(true);
-        let query = supabase
-            .from('properties')
-            .select('*, corretor:profiles!corretor_id(full_name)')
-            .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível']);
+        const build = (columns: string) => {
+            let q = supabase
+                .from('properties')
+                .select(columns)
+                .in('status', AVAILABLE_PROPERTY_STATUSES);
 
-        if (search) query = query.ilike('title', `%${search}%`);
-        if (type) query = query.eq('type', type);
-        if (city) query = query.ilike('city', `%${city}%`);
-        if (minPrice) query = query.gte('price', parseFloat(minPrice));
-        if (maxPrice) query = query.lte('price', parseFloat(maxPrice));
+            if (search) q = q.ilike('title', `%${search}%`);
+            if (type) q = q.eq('type', type);
+            if (city) q = q.ilike('city', `%${city}%`);
+            if (minPrice) q = q.gte('price', parseFloat(minPrice));
+            if (maxPrice) q = q.lte('price', parseFloat(maxPrice));
 
-        const { data } = await query.order('created_at', { ascending: false });
-        setProperties(data || []);
+            // Limite evita ler a tabela inteira (~3 MB) nesta página legada.
+            return q.order('created_at', { ascending: false }).limit(24);
+        };
+
+        let { data, error } = await build(`${PROPERTY_CARD_COLUMNS},is_featured`);
+        if (isMissingColumnError(error)) {
+            ({ data, error } = await build('*'));
+        }
+
+        setProperties((data || []).map(normalizeCardProperty));
         setIsLoading(false);
     };
 

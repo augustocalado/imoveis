@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
+import { getNeighborhoodsClient } from '@/lib/settings-client';
 import { 
     Search, 
     MapPin, 
@@ -116,12 +116,8 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
 
     useEffect(() => {
         const fetchNeighborhoods = async () => {
-            const { data } = await supabase
-                .from('properties')
-                .select('neighborhood')
-                .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL'])
-                .not('neighborhood', 'is', null);
-            const { unique } = normalizeNeighborhoodList(data?.map((p: any) => p.neighborhood) || []);
+            const rows = await getNeighborhoodsClient();
+            const { unique } = normalizeNeighborhoodList(rows.map((row) => row.neighborhood));
             setNeighborhoods(unique);
         };
         fetchNeighborhoods();

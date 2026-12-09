@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { MapPin, ChevronRight, Building2, Search, ArrowRight } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient, getNeighborhoodsClient } from '@/lib/settings-client';
 import clsx from 'clsx';
 
 const DEFAULT_CITIES = [
@@ -30,18 +30,21 @@ export default function BairrosClient() {
 
     useEffect(() => {
         const fetchAll = async () => {
-            // 1. Fetch Dynamic Cities
-            const { data: settings } = await supabase.from('site_settings').select('value').eq('key', 'site_locations').single();
-            const currentCities = settings?.value || DEFAULT_CITIES;
+            // Configurações e localizações vêm do cache compartilhado.
+            // Antes eram 2 consultas por visita; agora são reutilizadas.
+            const [settings, rows] = await Promise.all([
+                getSiteSettingsClient(),
+                getNeighborhoodsClient(),
+            ]);
+
+            const currentCities = settings.site_locations || DEFAULT_CITIES;
             setCities(currentCities);
 
-            // 2. Fetch Property Counts
-            const { data } = await supabase.from('properties').select('neighborhood, city').in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL']);
-            if (data) {
+            if (rows) {
                 const newMap: Record<string, { count: number, originalName: string }> = {};
                 const extras: Record<string, string[]> = {};
 
-                data.forEach(p => {
+                rows.forEach(p => {
                     const cityClean = (p.city || 'Praia Grande').trim();
                     const nebClean = (p.neighborhood || '').trim();
 

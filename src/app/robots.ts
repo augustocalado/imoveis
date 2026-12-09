@@ -17,7 +17,26 @@ export default function robots(): MetadataRoute.Robots {
                     '/cadastro',
                     '/confirmacao-email',
                     '/redefinir-senha',
+                    // Não indexar combinações de filtro do catálogo: cada URL
+                    // nova vira uma consulta ao banco quando o robô visita.
+                    '/imoveis?',
+                    '/imovel?',
+                    '/catalogo?',
                 ],
+            },
+            {
+                // Robôs de auditoria de SEO não trazem visitantes e varrem o
+                // site inteiro repetidamente, consumindo Disk IO do Supabase.
+                userAgent: [
+                    'AhrefsBot',
+                    'SemrushBot',
+                    'MJ12bot',
+                    'DotBot',
+                    'PetalBot',
+                    'Bytespider',
+                    'DataForSeoBot',
+                ],
+                disallow: '/',
             },
         ],
         sitemap: `${baseUrl}/sitemap.xml`,

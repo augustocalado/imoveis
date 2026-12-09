@@ -1,24 +1,26 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { useEffect } from 'react';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 
 export default function ThemeProvider() {
-    const [theme, setTheme] = useState({
-        primary_color: '#1B263B',
-        button_color: '#1B263B'
-    });
-
     useEffect(() => {
-        const fetchStyles = async () => {
-            const { data: themeData } = await supabase.from('site_settings').select('value').eq('key', 'site_theme').maybeSingle();
-            if (themeData && themeData.value) applyTheme(themeData.value);
+        let active = true;
 
-            const { data: faviconData } = await supabase.from('site_settings').select('value').eq('key', 'site_favicon').maybeSingle();
-            if (faviconData && faviconData.value) applyFavicon(faviconData.value);
+        const fetchStyles = async () => {
+            // Uma única leitura cacheada de site_settings (compartilhada com
+            // Navbar, Footer e Pixel) em vez de 2 consultas isoladas.
+            const settings = await getSiteSettingsClient();
+            if (!active) return;
+
+            if (settings.site_theme) applyTheme(settings.site_theme);
+            if (settings.site_favicon) applyFavicon(settings.site_favicon);
         };
 
         fetchStyles();
+        return () => {
+            active = false;
+        };
     }, []);
 
     const applyFavicon = (url: string) => {
@@ -33,14 +35,13 @@ export default function ThemeProvider() {
     };
 
     const applyTheme = (themeData: any) => {
-        if (typeof document !== 'undefined') {
-            const root = document.documentElement;
-            if (themeData.primary_color) {
-                root.style.setProperty('--primary-color', themeData.primary_color);
-            }
-            if (themeData.button_color) {
-                root.style.setProperty('--button-color', themeData.button_color);
-            }
+        if (typeof document === 'undefined') return;
+        const root = document.documentElement;
+        if (themeData.primary_color) {
+            root.style.setProperty('--primary-color', themeData.primary_color);
+        }
+        if (themeData.button_color) {
+            root.style.setProperty('--button-color', themeData.button_color);
         }
     };
 

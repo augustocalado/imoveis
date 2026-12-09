@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
+import { invalidateClientCache } from '@/lib/settings-client';
 import { Bot, Save, Loader2, Activity, MessageSquare, Clock, Sparkles, CheckCircle2, X } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -56,6 +57,7 @@ export default function ChatAIConfigSection() {
             });
 
             if (error) throw error;
+            invalidateClientCache('settings');
             setMessage({ type: 'success', text: 'Configurações do Chat IA salvas com sucesso!' });
             setTimeout(() => setMessage(null), 3000);
         } catch (err: any) {

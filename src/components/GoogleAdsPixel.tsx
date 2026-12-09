@@ -2,7 +2,7 @@
 
 import Script from 'next/script';
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 
 /**
  * GoogleAdsPixel
@@ -34,16 +34,22 @@ export default function GoogleAdsPixel() {
     }, []);
 
     useEffect(() => {
+        // Só busca a configuração após o consentimento LGPD.
+        // Antes, a consulta era feita em toda página, mesmo sem aceite.
+        if (!hasConsent) return;
+
+        let active = true;
         const fetchConfig = async () => {
-            const { data } = await supabase
-                .from('site_settings')
-                .select('value')
-                .eq('key', 'google_ads_config')
-                .maybeSingle();
-            if (data?.value) setConfig(data.value);
+            const settings = await getSiteSettingsClient();
+            if (!active) return;
+            if (settings.google_ads_config) setConfig(settings.google_ads_config);
         };
         fetchConfig();
-    }, []);
+
+        return () => {
+            active = false;
+        };
+    }, [hasConsent]);
 
     // Não injeta se: sem consentimento, sem config, desabilitado, ou sem tag ID
     if (!hasConsent || !config?.enabled || !config?.tag_id) return null;

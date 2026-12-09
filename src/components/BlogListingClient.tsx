@@ -7,12 +7,15 @@ import Footer from '@/components/Footer';
 import { Search, ChevronRight, Newspaper, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
-export default function BlogListingClient() {
-    const [posts, setPosts] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+export default function BlogListingClient({ initialPosts }: { initialPosts?: any[] }) {
+    const [posts, setPosts] = useState<any[]>(initialPosts || []);
+    const [loading, setLoading] = useState(!initialPosts);
     const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
+        // Quando o servidor já enviou os posts (ISR), não consulta o banco.
+        if (initialPosts) return;
+
         const fetchPosts = async () => {
             setLoading(true);
             const { data } = await supabase
@@ -23,7 +26,7 @@ export default function BlogListingClient() {
             setLoading(false);
         };
         fetchPosts();
-    }, []);
+    }, [initialPosts]);
 
     const filteredPosts = posts.filter(post => 
         post.title.toLowerCase().includes(searchTerm.toLowerCase()) || 

@@ -50,7 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const result: any = await withTimeout(
             supabaseServer
                 .from('properties')
-                .select('slug, updated_at')
+                .select('slug, created_at')
                 .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL']) as any,
             15000
         );
@@ -60,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             if (p.slug) {
                 propertyRoutes.push({
                     url: `${baseUrl}/${p.slug}`,
-                    lastModified: new Date(p.updated_at || new Date()),
+                    lastModified: new Date(p.created_at || new Date()),
                     changeFrequency: 'weekly' as const,
                     priority: 0.8,
                 });
@@ -74,7 +74,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const result: any = await withTimeout(
             supabaseServer
                 .from('blog_posts')
-                .select('slug, updated_at') as any,
+                .select('slug, created_at') as any,
             10000
         );
         const posts = result?.data;
@@ -83,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             if (post.slug) {
                 blogRoutes.push({
                     url: `${baseUrl}/blog/${post.slug}`,
-                    lastModified: new Date(post.updated_at || new Date()),
+                    lastModified: new Date(post.created_at || new Date()),
                     changeFrequency: 'weekly' as const,
                     priority: 0.6,
                 });

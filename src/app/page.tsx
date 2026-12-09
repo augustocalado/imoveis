@@ -1,9 +1,31 @@
 import HomeClient from '@/components/HomeClient';
 import { supabaseServer } from '@/lib/supabase-server';
+import { getSiteSettings, SiteSettingsMap } from '@/lib/site-settings';
+import { getPublicNeighborhoods } from '@/lib/public-data';
+import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
+import { PROPERTY_CARD_COLUMNS, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
 
-export const revalidate = 120;
+// A home lê imóveis, blog, parceiros e configurações. 10 minutos é suficiente
+// para refletir novos imóveis e evita regenerações frequentes no Supabase.
+export const revalidate = 900;
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+async function loadHomeProperties() {
+    const build = (columns: string) =>
+        supabaseServer
+            .from('properties')
+            .select(columns)
+            .in('status', AVAILABLE_PROPERTY_STATUSES)
+            .order('created_at', { ascending: false })
+            .limit(24);
+
+    let result = await build(PROPERTY_CARD_COLUMNS);
+    if (isMissingColumnError(result.error)) {
+        result = await build('*');
+    }
+    return result;
+}
+
+function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
     return Promise.race([
         promise,
         new Promise<T | null>((resolve) => setTimeout(() => resolve(null), ms)),
@@ -11,46 +33,33 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
 }
 
 export default async function Home() {
+    // Uma única consulta cacheada para TODAS as configurações do site
+    // (antes eram 6 consultas separadas em site_settings).
     const results = await Promise.allSettled([
-        withTimeout(supabaseServer.from('site_settings').select('value').eq('key', 'home_hero').maybeSingle(), 8000),
-        withTimeout(supabaseServer.from('site_settings').select('value').eq('key', 'home_config').maybeSingle(), 8000),
-        withTimeout(
-            supabaseServer.from('properties')
-                .select('*, profiles!corretor_id(full_name)')
-                .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível'])
-                // .eq('is_featured', true)
-                .limit(24),
-            15000
-        ),
+        withTimeout(getSiteSettings(), 8000),
+        withTimeout(loadHomeProperties(), 15000),
         withTimeout(supabaseServer.from('blog_posts').select('*').order('created_at', { ascending: false }).limit(3), 8000),
-        withTimeout(supabaseServer.from('properties').select('neighborhood').in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL']).not('neighborhood', 'is', null), 10000),
-        withTimeout(supabaseServer.from('site_settings').select('value').eq('key', 'home_hq').maybeSingle(), 8000),
-        withTimeout(supabaseServer.from('site_settings').select('value').eq('key', 'site_contact').maybeSingle(), 8000),
-        withTimeout(supabaseServer.from('site_settings').select('value').eq('key', 'property_specs').maybeSingle(), 8000),
+        withTimeout(getPublicNeighborhoods(), 10000),
         withTimeout(supabaseServer.from('partners').select('*').order('created_at', { ascending: false }), 8000),
     ]);
 
     const extract = (index: number) =>
         results[index]?.status === 'fulfilled' ? (results[index] as PromiseFulfilledResult<any>).value : null;
 
-    const heroRes = extract(0);
-    const configRes = extract(1);
-    const propsRes = extract(2);
-    const blogRes = extract(3);
-    const neighborRes = extract(4);
-    const hqRes = extract(5);
-    const contactRes = extract(6);
-    const specsRes = extract(7);
-    const partnersRes = extract(8);
+    const settings = (extract(0) as SiteSettingsMap | null) || {};
+    const propsRes = extract(1);
+    const blogRes = extract(2);
+    const neighborRes = extract(3) as Array<{ neighborhood: string; city: string | null }> | null;
+    const partnersRes = extract(4);
 
-    const heroSettings = heroRes?.data?.value || {
+    const heroSettings = settings.home_hero || {
         title: 'Encontre seu imóvel \nna Praia Grande \ncom atendimento rápido',
         subtitle: 'As melhores oportunidades no Canto do Forte, Boqueirão e toda região da Baixada Santista.',
         image_url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1920',
         title_font_size: 72
     };
 
-    const homeConfig = configRes?.data?.value || {
+    const homeConfig = settings.home_config || {
         horizontal_count: 8,
         vertical_count: 6,
         show_horizontal: true,
@@ -60,27 +69,27 @@ export default async function Home() {
         grid_columns: 4
     };
 
-    const properties = propsRes?.data || [];
+    const properties = (propsRes?.data || []).map(normalizeCardProperty);
     const blogPosts = blogRes?.data || [];
 
-    const neighborhoods = neighborRes?.data
-        ? Array.from(new Set(neighborRes.data.map((p: any) => p.neighborhood))).filter(Boolean) as string[]
-        : [];
+    const neighborhoods = (neighborRes || [])
+        .map((row) => row.neighborhood)
+        .filter(Boolean) as string[];
     neighborhoods.sort();
 
-    const hqSettings = hqRes?.data?.value || {
+    const hqSettings = settings.home_hq || {
         hq_title: 'Nossa Sede em Praia Grande',
         hq_description: 'Venha nos visitar e conhecer as melhores oportunidades imobiliárias pessoalmente.',
         hq_maps_url: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3648.4682014844397!2d-46.4172448!3d-24.004944!2m3!1f0!2f0!3f3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94ce1c4f00000001%3A0x0!2zMjTCsDAwJzE3LjgiUyA0NsKwMjUnMDIuMSJX!5e0!3m2!1spt-BR!2sbr!4v1714589254321!5m2!1spt-BR!2sbr'
     };
 
-    const siteContact = contactRes?.data?.value || {
+    const siteContact = settings.site_contact || {
         phone: '(13) 3474-0000',
         email: 'vendas@kfimoveis.com.br',
         address: 'Canto do Forte, PG - SP'
     };
 
-    const specs = specsRes?.data?.value || [
+    const specs = settings.property_specs || [
         { id: 'area', label: 'Área', field: 'area', icon: 'Maximize2', suffix: 'm²' },
         { id: 'rooms', label: 'Dorm', field: 'rooms', icon: 'Bed' },
         { id: 'suites', label: 'Suítes', field: 'suites', icon: 'BedDouble' },

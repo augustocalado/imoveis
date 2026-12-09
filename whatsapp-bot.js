@@ -27,7 +27,7 @@ async function getAIResponse(userMessage, name, history) {
         try {
             const { data: props, error: propsError } = await supabase
                 .from('properties')
-                .select('id, title, category, property_type, type, neighborhood, city, location, price, bedrooms, description, slug, created_at')
+                .select('id, title, category, type, neighborhood, city, price, rooms, description, slug, created_at')
                 .order('created_at', { ascending: false })
                 .limit(100);
                 
@@ -35,10 +35,10 @@ async function getAIResponse(userMessage, name, history) {
                 
             if (props && props.length > 0) {
                 inventoryString = props.map(p => {
-                    const tipo = p.category || p.property_type || p.type || 'Imóvel';
-                    const local = p.neighborhood || p.city || p.location || 'Bairro a consultar';
+                    const tipo = p.category || p.type || 'Imóvel';
+                    const local = p.neighborhood || p.city || 'Bairro a consultar';
                     const preco = p.price ? `R$${p.price}` : 'Sob Consulta';
-                    const detalhes = p.bedrooms ? ` | Quartos: ${p.bedrooms}` : '';
+                    const detalhes = p.rooms ? ` | Quartos: ${p.rooms}` : '';
                     const desc = p.description ? ` | Desc: ${p.description.substring(0,120).replace(/\n/g, ' ')}...` : '';
                     const urlCode = p.slug || p.id;
                     return `- Ref ${p.id.substring(0,6).toUpperCase()}: [${tipo}] ${p.title} em ${local}. Preço: ${preco}${detalhes}${desc}. Link: https://katiaeflavioimoveis.com.br/imovel/${urlCode}`;

@@ -4,7 +4,7 @@ import Footer from '@/components/Footer';
 import { Home, Users, Target, Shield, ArrowRight, Award, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 
 export default function SobreNosClient() {
     const [isLoading, setIsLoading] = useState(true);
@@ -19,12 +19,8 @@ export default function SobreNosClient() {
 
     useEffect(() => {
         const fetchContent = async () => {
-            const { data } = await supabase
-                .from('site_settings')
-                .select('value')
-                .eq('key', 'about_us')
-                .single();
-            if (data) setContent(data.value);
+            const settings = await getSiteSettingsClient();
+            if (settings.about_us) setContent(settings.about_us);
             setIsLoading(false);
         };
         fetchContent();

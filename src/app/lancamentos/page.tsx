@@ -1,35 +1,25 @@
-'use client';
-
-import { useEffect, useState, Suspense } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabaseServer } from '@/lib/supabase-server';
+import { Suspense } from 'react';
+import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import GlobalSearch from '@/components/GlobalSearch';
-import { MapPin, ArrowRight, Home, Loader2, Maximize2, Bed, Bath, Calendar } from 'lucide-react';
+import { MapPin, ArrowRight, Home, Calendar } from 'lucide-react';
 import Link from 'next/link';
-import clsx from 'clsx';
 
-export default function LancamentosPage() {
-    const [properties, setProperties] = useState<any[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+// Lançamentos mudam pouco. A página agora é gerada no servidor a cada 30 min
+// em vez de consultar o Supabase (tabela inteira) a cada visita.
+export const revalidate = 1800;
 
-    useEffect(() => {
-        const fetchLancamentos = async () => {
-            setIsLoading(true);
-            const { data, error } = await supabase
-                .from('properties')
-                .select('*')
-                .eq('is_launch', true)
-                .eq('status', 'disponivel')
-                .order('created_at', { ascending: false });
+export default async function LancamentosPage() {
+    const { data } = await supabaseServer
+        .from('properties')
+        .select('id, slug, title, description, price, neighborhood, city, images, suites, rooms, area, area_total, year_built, condo_name, status, is_launch')
+        .eq('is_launch', true)
+        .in('status', AVAILABLE_PROPERTY_STATUSES)
+        .order('created_at', { ascending: false });
 
-            if (!error) {
-                setProperties(data || []);
-            }
-            setIsLoading(false);
-        };
-        fetchLancamentos();
-    }, []);
+    const properties = data || [];
 
     return (
         <div className="min-h-screen bg-slate-50">
@@ -81,15 +71,7 @@ export default function LancamentosPage() {
             <main className="py-20">
                 <div className="max-w-7xl mx-auto px-6">
 
-                    {isLoading ? (
-                        <div className="flex flex-col items-center justify-center py-40 gap-8">
-                            <div className="relative">
-                                <div className="h-20 w-20 border-4 border-slate-50 border-t-accent rounded-full animate-spin" />
-                                <div className="h-20 w-20 border-4 border-accent/10 rounded-full absolute inset-0" />
-                            </div>
-                            <p className="text-slate-300 font-bold tracking-[0.4em] text-[10px] animate-pulse uppercase">Carregando Oportunidades...</p>
-                        </div>
-                    ) : properties.length === 0 ? (
+                    {properties.length === 0 ? (
                         <div className="bg-[#f8fafc] p-32 rounded-[60px] text-center space-y-8 border border-slate-100">
                             <div className="h-20 w-20 bg-white rounded-full flex items-center justify-center mx-auto shadow-xl">
                                 <Calendar className="h-8 w-8 text-slate-200" />

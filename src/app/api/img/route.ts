@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(original, {
             headers: {
                 'Content-Type': contentType,
-                'Cache-Control': 'public, max-age=31536000, immutable',
+                'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
                 'Vary': 'Accept',
             },
         });
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(out, {
             headers: {
                 'Content-Type': outType,
-                'Cache-Control': 'public, max-age=31536000, immutable',
+                'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
                 'Vary': 'Accept',
             },
         });
@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(original, {
             headers: {
                 'Content-Type': contentType,
-                'Cache-Control': 'public, max-age=31536000, immutable',
+                'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
                 'Vary': 'Accept',
             },
         });

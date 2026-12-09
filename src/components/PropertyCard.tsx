@@ -9,7 +9,7 @@ import {
     CheckCircle2, BedDouble, Phone
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { getSiteSettingsClient } from '@/lib/settings-client';
 import clsx from 'clsx';
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -76,8 +76,8 @@ export default function PropertyCard({ prop, index, onVideoClick, specs: initial
     useEffect(() => {
         if (!initialSpecs) {
             const fetchSpecs = async () => {
-                const { data } = await supabase.from('site_settings').select('value').eq('key', 'property_specs').single();
-                let finalSpecs = data?.value || [
+                const settings = await getSiteSettingsClient();
+                let finalSpecs = settings.property_specs || [
                     { id: 'rooms', label: 'Dorm', field: 'rooms', icon: 'Bed' },
                     { id: 'suites', label: 'Suítes', field: 'suites', icon: 'BedDouble' },
                     { id: 'bathrooms', label: 'WC', field: 'bathrooms', icon: 'Bath' },

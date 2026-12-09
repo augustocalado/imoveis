@@ -13,6 +13,17 @@ export async function middleware(req: NextRequest) {
 
     const res = NextResponse.next();
 
+    // Só as áreas com login precisam consultar a sessão no Supabase.
+    // Antes, toda visita à home/catálogo/imóvel fazia uma chamada de Auth,
+    // o que gerava Disk IO no banco mesmo para visitantes anônimos.
+    const protectedPrefixes = ['/admin', '/corretor', '/cliente', '/login', '/pendente'];
+    const isProtected = protectedPrefixes.some(
+        (prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`)
+    );
+    if (!isProtected) {
+        return res;
+    }
+
     // Timeout the session check so Supabase being unhealthy doesn't bring down the whole site
     const session = await Promise.race([
         (async () => {
@@ -67,5 +78,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+    matcher: ['/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|api/img|api/feed|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 };
