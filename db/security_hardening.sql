@@ -128,6 +128,10 @@ grant all on table public.login_attempts to service_role;
 
 commit;
 
+-- Recarrega o cache de schema do PostgREST para as novas permissões valerem
+-- imediatamente na API REST.
+notify pgrst, 'reload schema';
+
 -- ============================================================================
 -- Verificação (deve retornar arrays vazios / erro de permissão)
 -- ============================================================================
