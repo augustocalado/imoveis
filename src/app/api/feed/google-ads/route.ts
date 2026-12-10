@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseFeed } from '@/lib/supabase-feed';
 import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
-import { PROPERTY_CARD_COLUMNS, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
+import { PROPERTY_CARD_COLUMNS, PROPERTY_PUBLIC_COLUMNS_LEGACY, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
 
 // Não usar `force-dynamic`: ele obriga uma varredura completa da tabela a
 // cada requisição do Google. Com ISR o feed é gerado no máximo a cada 6 horas.
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 
         let { data: properties, error } = await build(PROPERTY_CARD_COLUMNS);
         if (isMissingColumnError(error)) {
-            ({ data: properties, error } = await build('*'));
+            ({ data: properties, error } = await build(PROPERTY_PUBLIC_COLUMNS_LEGACY));
         }
 
         if (error) throw error;

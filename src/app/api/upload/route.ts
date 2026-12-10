@@ -1,8 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadBufferToR2 } from '@/lib/r2';
+import { requireUser } from '@/lib/api-auth';
 import sharp from 'sharp';
 
 export const runtime = 'nodejs';
+
+// Pastas usadas pelo site. Qualquer outro valor é recusado para evitar que a
+// rota vire um armazenamento arbitrário no bucket.
+const ALLOWED_FOLDERS = new Set(['properties', 'avatars', 'partners', 'assets', 'blog']);
+const MAX_FILES = 12;
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB por arquivo
+
+function isImage(file: File) {
+    return (
+        file.type?.startsWith('image/') ||
+        /\.(jpe?g|png|webp|avif|gif)$/i.test(file.name || '')
+    );
+}
 
 export async function POST(req: NextRequest) {
     try {
@@ -12,6 +26,45 @@ export async function POST(req: NextRequest) {
 
         if (!files || files.length === 0) {
             return NextResponse.json({ error: 'Nenhum arquivo enviado.' }, { status: 400 });
+        }
+
+        if (!ALLOWED_FOLDERS.has(folder)) {
+            return NextResponse.json({ error: 'Pasta de upload inválida.' }, { status: 400 });
+        }
+
+        if (files.length > MAX_FILES) {
+            return NextResponse.json(
+                { error: `Envie no máximo ${MAX_FILES} arquivos por vez.` },
+                { status: 400 }
+            );
+        }
+
+        // Upload de avatar acontece durante o cadastro, antes de o usuário ter
+        // sessão. Todas as outras pastas exigem login.
+        if (folder !== 'avatars') {
+            const auth = await requireUser();
+            if (!auth.ok) {
+                return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+            }
+        }
+
+        const folderLimit = folder === 'avatars' ? 2 * 1024 * 1024 : MAX_FILE_BYTES;
+
+        for (const file of files) {
+            if (!(file instanceof File)) continue;
+            if (!isImage(file)) {
+                return NextResponse.json(
+                    { error: `Arquivo inválido: ${file.name || 'sem nome'}. Envie apenas imagens.` },
+                    { status: 400 }
+                );
+            }
+            if (file.size > folderLimit) {
+                const limitMb = Math.round(folderLimit / (1024 * 1024));
+                return NextResponse.json(
+                    { error: `Arquivo muito grande: ${file.name || 'sem nome'} (máx. ${limitMb} MB).` },
+                    { status: 400 }
+                );
+            }
         }
 
         const uploadedUrls: string[] = [];

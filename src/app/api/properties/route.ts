@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase-server';
 import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
-import { PROPERTY_CARD_COLUMNS, isMissingColumnError } from '@/lib/property-columns';
+import { PROPERTY_CARD_COLUMNS, PROPERTY_PUBLIC_COLUMNS_LEGACY, isMissingColumnError } from '@/lib/property-columns';
 import { getRawNeighborhoodVariants } from '@/utils/neighborhood';
 
 /**
@@ -166,7 +166,7 @@ const getCatalogPage = unstable_cache(
 
         if (isMissingColumnError(result.error)) {
             // Banco ainda sem `cover_image`/`description_preview`.
-            result = await buildQuery(sp, '*').range(from, to);
+            result = await buildQuery(sp, PROPERTY_PUBLIC_COLUMNS_LEGACY).range(from, to);
         }
 
         return {

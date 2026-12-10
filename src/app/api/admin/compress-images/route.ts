@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
+import { requireAdmin } from '@/lib/api-auth';
 import sharp from 'sharp';
 
 export async function POST() {
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+        return NextResponse.json(
+            { error: auth.status === 401 ? 'Não autenticado.' : 'Acesso restrito a administradores.' },
+            { status: auth.status }
+        );
+    }
+
     try {
         const supabaseAdmin = getSupabaseAdmin();
         const { data: files, error: listError } = await supabaseAdmin

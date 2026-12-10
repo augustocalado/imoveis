@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { getSiteSettingsClient } from '@/lib/settings-client';
 import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
+import { PROPERTY_PUBLIC_COLUMNS, PROFILE_PUBLIC_COLUMNS } from '@/lib/property-columns';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import {
@@ -148,7 +149,7 @@ export default function PropertyDetailsClient({
             if (!currentProp) {
                 const { data: prop } = await supabase
                     .from('properties')
-                    .select('*, corretor:profiles!corretor_id(*)')
+                    .select(`${PROPERTY_PUBLIC_COLUMNS}, corretor:profiles!corretor_id(${PROFILE_PUBLIC_COLUMNS})`)
                     .eq('slug', slug)
                     .single();
 

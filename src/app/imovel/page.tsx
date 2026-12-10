@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
-import { PROPERTY_CARD_COLUMNS, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
+import { PROPERTY_CARD_COLUMNS, PROPERTY_PUBLIC_COLUMNS_LEGACY, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
 import Navbar from '@/components/Navbar';
 import {
     Search, SlidersHorizontal, MapPin,
@@ -75,7 +75,7 @@ function PropertiesListContent() {
 
         let { data, error } = await build(`${PROPERTY_CARD_COLUMNS},is_featured`);
         if (isMissingColumnError(error)) {
-            ({ data, error } = await build('*'));
+            ({ data, error } = await build(PROPERTY_PUBLIC_COLUMNS_LEGACY));
         }
 
         setProperties((data || []).map(normalizeCardProperty));

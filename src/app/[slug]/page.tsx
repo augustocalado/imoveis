@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { supabaseServer } from '@/lib/supabase-server';
 import { getSiteSettings } from '@/lib/site-settings';
 import { getRelatedProperties } from '@/lib/public-data';
+import { PROPERTY_PUBLIC_COLUMNS, PROFILE_PUBLIC_COLUMNS } from '@/lib/property-columns';
 import PropertyDetailsClient from '@/components/PropertyDetailsClient';
 import { notFound, redirect } from 'next/navigation';
 
@@ -34,7 +35,7 @@ interface Props {
 const getProperty = cache(async (slug: string) => {
     const { data: prop } = await supabaseServer
         .from('properties')
-        .select('*, corretor:profiles!corretor_id(*)')
+        .select(`${PROPERTY_PUBLIC_COLUMNS}, corretor:profiles!corretor_id(${PROFILE_PUBLIC_COLUMNS})`)
         .eq('slug', slug)
         .single();
     

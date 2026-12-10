@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseFeed } from '@/lib/supabase-feed';
+import { PROPERTY_PUBLIC_COLUMNS, PROPERTY_PUBLIC_COLUMNS_LEGACY, isMissingColumnError } from '@/lib/property-columns';
 
 // O portal consome o feed no máximo algumas vezes por dia. Uma varredura a
 // cada 6 horas evita ler a tabela inteira (com imagens) de hora em hora.
@@ -7,13 +8,19 @@ export const revalidate = 21600;
 
 export async function GET() {
     try {
-        // Fetch all available properties
-        const { data: properties, error } = await supabaseFeed
-            .from('properties')
-            .select('*')
-            .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível'])
-            .order('created_at', { ascending: false });
+        // Colunas públicas explícitas: o papel `anon` não tem acesso aos dados
+        // do proprietário nem à localização das chaves.
+        const build = (columns: string) =>
+            supabaseFeed
+                .from('properties')
+                .select(columns)
+                .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível'])
+                .order('created_at', { ascending: false });
 
+        let { data: properties, error } = await build(PROPERTY_PUBLIC_COLUMNS);
+        if (isMissingColumnError(error)) {
+            ({ data: properties, error } = await build(PROPERTY_PUBLIC_COLUMNS_LEGACY));
+        }
 
         if (error) throw error;
 

@@ -3,7 +3,7 @@ import { supabaseServer } from '@/lib/supabase-server';
 import { getSiteSettings, SiteSettingsMap } from '@/lib/site-settings';
 import { getPublicNeighborhoods } from '@/lib/public-data';
 import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
-import { PROPERTY_CARD_COLUMNS, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
+import { PROPERTY_CARD_COLUMNS, PROPERTY_PUBLIC_COLUMNS_LEGACY, normalizeCardProperty, isMissingColumnError } from '@/lib/property-columns';
 
 // A home lê imóveis, blog, parceiros e configurações. 10 minutos é suficiente
 // para refletir novos imóveis e evita regenerações frequentes no Supabase.
@@ -20,7 +20,7 @@ async function loadHomeProperties() {
 
     let result = await build(PROPERTY_CARD_COLUMNS);
     if (isMissingColumnError(result.error)) {
-        result = await build('*');
+        result = await build(PROPERTY_PUBLIC_COLUMNS_LEGACY);
     }
     return result;
 }

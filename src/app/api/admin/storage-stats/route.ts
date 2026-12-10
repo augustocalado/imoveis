@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { r2Client, R2_BUCKET_NAME } from '@/lib/r2';
+import { requireAdmin } from '@/lib/api-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -132,6 +133,14 @@ function formatBytes(bytes: number): string {
 }
 
 export async function GET(request: Request) {
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+        return NextResponse.json(
+            { error: auth.status === 401 ? 'Não autenticado.' : 'Acesso restrito a administradores.' },
+            { status: auth.status }
+        );
+    }
+
     const url = new URL(request.url);
     const forceFresh = url.searchParams.get('fresh') === 'true';
 

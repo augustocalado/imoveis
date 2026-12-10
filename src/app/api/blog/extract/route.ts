@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/api-auth';
 
 export async function POST(req: Request) {
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+        return NextResponse.json(
+            { error: auth.status === 401 ? 'Não autenticado.' : 'Acesso restrito a administradores.' },
+            { status: auth.status }
+        );
+    }
+
     try {
         const { url } = await req.json();
         if (!url) return NextResponse.json({ error: 'URL é obrigatória' }, { status: 400 });

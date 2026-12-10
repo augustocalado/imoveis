@@ -5,10 +5,24 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 require('dotenv').config({ path: '.env.local' }); // Lê do seu .env.local
 
 // 1. Configurar Supabase e Chave da IA
-// Usando as variáveis que você já tem no .env.local para não quebrar o site
+// O bot lê/grava conversas (chat_history) e leads do WhatsApp (chat_leads).
+// Essas tabelas deixaram de ser acessíveis com a chave pública `anon`, então o
+// bot precisa da chave de serviço (service role), que fica apenas no .env.local.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    console.warn(
+        '[segurança] SUPABASE_SERVICE_ROLE_KEY não definida no .env.local. ' +
+        'O bot vai tentar usar a chave pública e não conseguirá ler/gravar ' +
+        'chat_history e chat_leads. Pegue a service role em ' +
+        'Supabase > Project Settings > API e adicione ao .env.local.'
+    );
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+});
 
 // O OpenRouter já roda com fetch nativo
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
