@@ -2,6 +2,10 @@ import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+// A página /admin foi excluída de propósito: a única porta de entrada é /login.
+// O painel interno fica em /painel e só é carregado DEPOIS do login (ver abaixo).
+// Digitar "admin" no navegador não abre sistema nenhum: responde 404.
+
 export async function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     const host = req.headers.get('host');
@@ -11,12 +15,20 @@ export async function middleware(req: NextRequest) {
         return NextResponse.redirect(`https://www.katiaeflavioimoveis.com.br${url.pathname}${url.search}`, 301);
     }
 
+    // /admin não existe mais (nem para logado, nem para visitante).
+    if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+        return new NextResponse(null, { status: 404 });
+    }
+
     const res = NextResponse.next();
+    // Áreas internas nunca devem ser indexadas nem guardadas em cache.
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    res.headers.set('Cache-Control', 'private, no-store');
 
     // Só as áreas com login precisam consultar a sessão no Supabase.
     // Antes, toda visita à home/catálogo/imóvel fazia uma chamada de Auth,
     // o que gerava Disk IO no banco mesmo para visitantes anônimos.
-    const protectedPrefixes = ['/admin', '/corretor', '/cliente', '/login', '/pendente'];
+    const protectedPrefixes = ['/painel', '/corretor', '/cliente', '/login', '/pendente'];
     const isProtected = protectedPrefixes.some(
         (prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`)
     );
@@ -38,14 +50,23 @@ export async function middleware(req: NextRequest) {
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
     ]);
 
-    // If session check failed (timeout/error) => let the request through to avoid login loop
-    // The client-side auth check in each page will handle unauthorized access gracefully
+    // FAIL-CLOSED: sem sessão válida, ninguém carrega o conteúdo das áreas
+    // internas. Antes a requisição era liberada (return res) e a página do
+    // painel aparecia por um instante antes do redirecionamento no cliente.
+    // A única exceção é a própria página de login, para não criar loop.
     if (!session) {
-        return res;
+        if (url.pathname === '/login') {
+            return res;
+        }
+        url.pathname = '/login';
+        url.search = '';
+        return NextResponse.redirect(url);
     }
 
     const role = session.user.user_metadata?.role || 'cliente';
     const isApproved = session.user.user_metadata?.is_approved !== false;
+    // Admin não tem mais rota /admin: o painel dele é /painel.
+    const homeByRole = role === 'admin' ? '/painel' : `/${role}`;
 
     if (role === 'corretor' && !isApproved && !url.pathname.startsWith('/pendente')) {
         url.pathname = '/login';
@@ -53,24 +74,27 @@ export async function middleware(req: NextRequest) {
         return NextResponse.redirect(url);
     }
 
-    if (url.pathname.startsWith('/admin')) {
-        const isBrokerPropertyPath = role === 'corretor' && url.pathname.startsWith('/admin/imoveis');
+    const inArea = (prefix: string) =>
+        url.pathname === prefix || url.pathname.startsWith(`${prefix}/`);
+
+    if (inArea('/painel')) {
+        const isBrokerPropertyPath = role === 'corretor' && url.pathname.startsWith('/painel/imoveis');
         if (role !== 'admin' && !isBrokerPropertyPath) {
-            url.pathname = `/${role}`;
+            url.pathname = homeByRole;
             return NextResponse.redirect(url);
         }
     }
-    if (url.pathname.startsWith('/corretor') && role !== 'corretor' && role !== 'admin') {
-        url.pathname = `/${role}`;
+    if (inArea('/corretor') && role !== 'corretor' && role !== 'admin') {
+        url.pathname = homeByRole;
         return NextResponse.redirect(url);
     }
-    if (url.pathname.startsWith('/cliente') && role !== 'cliente' && role !== 'admin') {
-        url.pathname = `/${role}`;
+    if (inArea('/cliente') && role !== 'cliente' && role !== 'admin') {
+        url.pathname = homeByRole;
         return NextResponse.redirect(url);
     }
 
     if (url.pathname === '/login' && !url.searchParams.has('pending')) {
-        url.pathname = `/${role}`;
+        url.pathname = homeByRole;
         return NextResponse.redirect(url);
     }
 

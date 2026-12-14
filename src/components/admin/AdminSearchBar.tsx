@@ -61,7 +61,7 @@ export default function AdminSearchBar() {
     const handleSelect = (propertyId: string) => {
         setIsOpen(false);
         setSearchTerm('');
-        router.push(`/admin/imoveis/editar/${propertyId}`);
+        router.push(`/painel/imoveis/editar/${propertyId}`);
     };
 
     return (

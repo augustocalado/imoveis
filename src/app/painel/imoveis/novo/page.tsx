@@ -14,7 +14,7 @@ import {
     Sofa, Utensils, ChefHat, Laptop, Tv, Waves, Sun, Wind, Cctv, Bell, DoorOpen, Thermometer, Wifi, Flame, Table, Layout, Gem, Dumbbell, Bike, CarFront, ParkingCircle, Store, Building, Warehouse, Shirt, Cpu, AirVent, Fence, Trees, Flower, Component, ArrowUp, Shovel, Palmtree
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { generatePropertyFriendlySlug } from '@/utils/slug';
 import Toast, { ToastType } from '@/components/Toast';
@@ -63,51 +63,16 @@ const getFeatureIcon = (featureName: string) => {
 // Removido allFeatures estático - agora buscamos do banco de dados na inicialização do componente
 
 
-export default function EditarImovel() {
+export default function NovoImovel() {
     const router = useRouter();
-    const params = useParams();
-    const id = params.id as string;
-
     const [isLoading, setIsLoading] = useState(false);
-    const [isFetching, setIsFetching] = useState(true);
     const [userId, setUserId] = useState<string | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-     const [isTitleFocused, setIsTitleFocused] = useState(false);
-    const [isDescriptionFocused, setIsDescriptionFocused] = useState(false);
-    const [openSections, setOpenSections] = useState<string[]>(['basic']);
     const [isAIModalOpen, setIsAIModalOpen] = useState(false);
     const [aiInput, setAiInput] = useState('');
-    const [brokers, setBrokers] = useState<any[]>([]);
-    const [currentUserProfile, setCurrentUserProfile] = useState<any>(null);
-    const [auditData, setAuditData] = useState<{ name: string; date: string } | null>(null);
-
-    const [allFeatures, setAllFeatures] = useState<any[]>([]);
-    const [specs, setSpecs] = useState<any[]>([]);
-    const [toast, setToast] = useState<{ message: string, type: ToastType } | null>(null);
-
-
-    const showToast = (message: string, type: ToastType = 'success') => {
-        setToast({ message, type });
-    };
-
-    const parseCurrency = (val: string | number) => {
-        if (!val) return 0;
-        if (typeof val === 'number') return val;
-        let str = val.toString().trim();
-        const commaIndex = str.lastIndexOf(',');
-        const dotIndex = str.lastIndexOf('.');
-        if (commaIndex > dotIndex) return Number(str.replace(/\./g, '').replace(',', '.')) || 0;
-        if (dotIndex > commaIndex && commaIndex !== -1) return Number(str.replace(/,/g, '')) || 0;
-        if (dotIndex !== -1 && commaIndex === -1) {
-             if (str.split('.').length > 2) return Number(str.replace(/\./g, '')) || 0;
-             if (/^\d+\.\d{3}$/.test(str)) return Number(str.replace(/\./g, '')) || 0;
-             return Number(str) || 0; 
-        }
-        if (commaIndex !== -1 && dotIndex === -1) return Number(str.replace(',', '.')) || 0;
-        return Number(str) || 0;
-    };
-
+    const [isTitleFocused, setIsTitleFocused] = useState(false);
+    const [isDescriptionFocused, setIsDescriptionFocused] = useState(false);
 
     const extractDataFromText = (text: string) => {
         const data: any = {};
@@ -171,39 +136,11 @@ export default function EditarImovel() {
 
     const handleAIFill = () => {
         const extracted = extractDataFromText(aiInput);
-        setFormData(prev => ({ ...prev, ...extracted } as any));
+        setFormData(prev => ({ ...prev, ...extracted }));
         setIsAIModalOpen(false);
         setAiInput('');
-        showToast('Dados extraídos com Inteligência KF IMOVEIS!', 'success');
-    };
-
-    const toggleSection = (section: string) => {
-        setOpenSections(prev =>
-            prev.includes(section) ? prev.filter(s => s !== section) : [...prev, section]
-        );
-    };
-
-    const handleCEPChange = async (cep: string) => {
-        const cleanCep = cep.replace(/\D/g, '');
-        setFormData(prev => ({ ...prev, cep: cleanCep }));
-
-        if (cleanCep.length === 8) {
-            try {
-                const response = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
-                const data = await response.json();
-                if (!data.erro) {
-                    setFormData(prev => ({
-                        ...prev,
-                        address: data.logradouro,
-                        neighborhood: data.bairro,
-                        city: data.localidade,
-                        state: data.uf
-                    }));
-                }
-            } catch (error) {
-                console.error('Erro ao buscar CEP:', error);
-            }
-        }
+        setMessage({ type: 'success', text: 'Dados extraídos com Inteligência KF IMOVEIS!' });
+        setTimeout(() => setMessage(null), 3000);
     };
 
     const [formData, setFormData] = useState({
@@ -239,7 +176,6 @@ export default function EditarImovel() {
         capturer: '',
         observations: '',
         subtype: '',
-        category: '',
         down_payment: '',
         monthly_payment: '',
         keys_payment: '',
@@ -261,152 +197,244 @@ export default function EditarImovel() {
         floor: '',
         marketing_source: '',
         is_launch: false,
-        corretor_id: ''
+        category: ''
     });
 
+    const [allFeatures, setAllFeatures] = useState<any[]>([]);
+    const [specs, setSpecs] = useState<any[]>([]);
+    const [toast, setToast] = useState<{ message: string, type: ToastType } | null>(null);
+    const [draftId, setDraftId] = useState<string | null>(null);
+    const [lastSaved, setLastSaved] = useState<Date | null>(null);
+    const [isSavingDraft, setIsSavingDraft] = useState(false);
+    const [showResumeModal, setShowResumeModal] = useState(false);
+    const [pendingDraft, setPendingDraft] = useState<any>(null);
 
-    useEffect(() => {
-        const getSessionAndData = async () => {
+
+    const showToast = (message: string, type: ToastType = 'success') => {
+        setToast({ message, type });
+    };
+
+    const [openSections, setOpenSections] = useState<string[]>(['basic']);
+
+    const toggleSection = (section: string) => {
+        setOpenSections(prev =>
+            prev.includes(section) ? prev.filter(s => s !== section) : [...prev, section]
+        );
+    };
+
+    const handleCEPChange = async (cep: string) => {
+        const cleanCep = cep.replace(/\D/g, '');
+        setFormData(prev => ({ ...prev, cep: cleanCep }));
+
+        if (cleanCep.length === 8) {
             try {
-                const { data: { session } } = await supabase.auth.getSession();
-                if (session) {
-                    setUserId(session.user.id);
-                    // Fetch Current Profile
-                    const { data: profile } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
-                    setCurrentUserProfile(profile);
-                } else {
-                    router.push('/login');
-                    return;
+                const response = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
+                const data = await response.json();
+                if (!data.erro) {
+                    setFormData(prev => ({
+                        ...prev,
+                        address: data.logradouro,
+                        neighborhood: data.bairro,
+                        city: data.localidade,
+                        state: data.uf
+                    }));
                 }
+            } catch (error) {
+                console.error('Erro ao buscar CEP:', error);
+            }
+        }
+    };
+    useEffect(() => {
+        const getInitialData = async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                setUserId(session.user.id);
+            } else {
+                router.push('/login');
+                return;
+            }
 
-                // Fetch Brokers with error handling
-                const { data: brokersList, error: brokersError } = await supabase.from('profiles').select('id, full_name').in('role', ['corretor', 'admin']);
-                if (brokersError) console.error('Erro ao buscar corretores:', brokersError);
-                setBrokers(brokersList || []);
-
-                // Fetch Features from DB
-                const { data: featuresData } = await supabase
-                    .from('property_features')
-                    .select('*')
-                    .order('category', { ascending: true })
-                    .order('name', { ascending: true });
-                
-                if (featuresData) {
-                    const grouped = featuresData.reduce((acc: any[], item: any) => {
-                        const existing = acc.find(g => g.category === item.category);
-                        if (existing) {
-                            existing.items.push(item.name);
-                        } else {
-                            acc.push({ category: item.category, items: [item.name] });
-                        }
-                        return acc;
-                    }, []);
-                    setAllFeatures(grouped);
-                }
-
-                // Busca as especificações configuradas
-                const { data: specsData } = await supabase.from('site_settings').select('value').eq('key', 'property_specs').single();
-                if (specsData) setSpecs(specsData.value);
-                else setSpecs([
-                    { id: 'area', label: 'Área Útil', field: 'area', icon: 'Maximize2', suffix: 'm²' },
-                    { id: 'rooms', label: 'Dormitórios', field: 'rooms', icon: 'Bed' },
-                    { id: 'parking', label: 'Vagas', field: 'parking_spaces', icon: 'Car' },
-                    { id: 'bathrooms', label: 'WC / Banheiros', field: 'bathrooms', icon: 'Bath' }
-                ]);
-
-                if (id) {
-
-                    const { data: prop, error } = await supabase
-                        .from('properties')
-                        .select('*')
-                        .eq('id', id)
-                        .single();
-
-                    if (error) {
-                        console.error('Erro ao carregar imóvel:', error);
-                        setMessage({ type: 'error', text: 'Erro ao carregar imóvel.' });
-                    } else if (prop) {
-                        if (prop.last_edited_by) {
-                             const { data: editorData } = await supabase.from('profiles').select('full_name').eq('id', prop.last_edited_by).single();
-                             const dateFormatted = prop.last_edited_at ? new Date(prop.last_edited_at).toLocaleString('pt-BR') : '';
-                             setAuditData({ name: editorData?.full_name || 'Usuário Desconhecido', date: dateFormatted });
-                        }
-
-                        const formatBRL = (val: any) => val ? Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-                        const formatArea = (val: any) => val ? Number(val).toLocaleString('pt-BR') : '';
-
-                        setFormData({
-                            title: prop.title || '',
-                            description: prop.description || '',
-                            type: prop.type || 'venda',
-                            price: formatBRL(prop.price),
-                            address: prop.address || '',
-                            city: prop.city || '',
-                            neighborhood: prop.neighborhood || '',
-                            rooms: Number(prop.rooms) || 0,
-                            suites: Number(prop.suites) || 0,
-                            bathrooms: Number(prop.bathrooms) || 0,
-                            parking_spaces: Number(prop.parking_spaces) || 0,
-                            area: formatArea(prop.area),
-                            area_total: formatArea(prop.area_total),
-                            features: prop.features || [],
-                            images: prop.images || [],
-                            video_url: prop.video_url || '',
-                            corretor_id: prop.corretor_id || '',
-                            owner_name: prop.owner_name || '',
-                            owner_address: prop.owner_address || '',
-                            owner_contact: prop.owner_contact || '',
-                            owner_document: prop.owner_document || '',
-                            reference_id: prop.reference_id || '',
-                            status: prop.status || 'disponivel',
-                            address_number: prop.address_number || '',
-                            is_featured: prop.is_featured || false,
-                            condo_fee: formatBRL(prop.condo_fee),
-                            iptu: formatBRL(prop.iptu),
-                            accepts_financing: prop.accepts_financing ?? true,
-                            accepts_exchange: prop.accepts_exchange ?? false,
-                            keys_location: prop.keys_location || '',
-                            capturer: prop.capturer || '',
-                            observations: prop.observations || '',
-                            subtype: prop.subtype || '',
-                            category: prop.category || '',
-                            down_payment: formatBRL(prop.down_payment),
-                            monthly_payment: formatBRL(prop.monthly_payment),
-                            keys_payment: formatBRL(prop.keys_payment),
-                            quarterly_payment: formatBRL(prop.quarterly_payment),
-                            semi_annual_payment: formatBRL(prop.semi_annual_payment),
-                            annual_payment: formatBRL(prop.annual_payment),
-                            financing_balance: formatBRL(prop.financing_balance),
-                            adjustment_index: prop.adjustment_index || '',
-                            accepts_mcmv: prop.accepts_mcmv ?? false,
-                            accepts_direct_financing: prop.accepts_direct_financing ?? false,
-                            cep: prop.cep || '',
-                            complement: prop.complement || '',
-                            state: prop.state || 'SP',
-                            condo_name: prop.condo_name || '',
-                            block: prop.block || '',
-                            unit: prop.unit || '',
-                            year_built: prop.year_built?.toString() || '',
-                            region: prop.region || '',
-                            floor: prop.floor || '',
-                            marketing_source: prop.marketing_source || '',
-                            is_launch: prop.is_launch ?? false
-                        } as any);
+            // Busca as características do banco de dados
+            const { data: featuresData } = await supabase
+                .from('property_features')
+                .select('*')
+                .order('category', { ascending: true })
+                .order('name', { ascending: true });
+            
+            if (featuresData) {
+                // Agrupa por categoria para manter a interface atual
+                const grouped = featuresData.reduce((acc: any[], item: any) => {
+                    const existing = acc.find(g => g.category === item.category);
+                    if (existing) {
+                        existing.items.push(item.name);
+                    } else {
+                        acc.push({ category: item.category, items: [item.name] });
                     }
+                    return acc;
+                }, []);
+                setAllFeatures(grouped);
+            }
+
+            // Busca as especificações configuradas
+            const { data: specsData } = await supabase.from('site_settings').select('value').eq('key', 'property_specs').single();
+            if (specsData) setSpecs(specsData.value);
+            else setSpecs([
+                { id: 'area', label: 'Área Útil', field: 'area', icon: 'Maximize2', suffix: 'm²' },
+                { id: 'rooms', label: 'Dormitórios', field: 'rooms', icon: 'Bed' },
+                { id: 'parking', label: 'Vagas', field: 'parking_spaces', icon: 'Car' },
+                { id: 'bathrooms', label: 'WC / Banheiros', field: 'bathrooms', icon: 'Bath' }
+            ]);
+
+            // Verifica rascunhos pendentes
+            if (userId) {
+                const { data: draftData } = await supabase
+                    .from('properties')
+                    .select('*')
+                    .eq('corretor_id', userId)
+                    .eq('status', 'rascunho')
+                    .order('updated_at', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (draftData) {
+                    setPendingDraft(draftData);
+                    setShowResumeModal(true);
                 }
-            } catch (err) {
-                console.error('Erro crítico no carregamento:', err);
-            } finally {
-                setIsFetching(false);
+            }
+
+            // Busca o último Código de Referência para sugerir o próximo
+            const { data: latestRefs } = await supabase
+                .from('properties')
+                .select('reference_id')
+                .ilike('reference_id', 'KF%')
+                .not('reference_id', 'is', null);
+
+            if (latestRefs && latestRefs.length > 0) {
+                const numbers = latestRefs
+                    .map(r => {
+                        const match = r.reference_id.match(/KF(\d+)/i);
+                        return match ? parseInt(match[1]) : 0;
+                    })
+                    .filter(n => !isNaN(n));
+                
+                if (numbers.length > 0) {
+                    const maxNum = Math.max(...numbers);
+                    const nextNum = maxNum + 1;
+                    const nextRef = `KF${nextNum.toString().padStart(3, '0')}`;
+                    setFormData(prev => ({ ...prev, reference_id: nextRef }));
+                } else {
+                    setFormData(prev => ({ ...prev, reference_id: 'KF001' }));
+                }
+            } else {
+                setFormData(prev => ({ ...prev, reference_id: 'KF001' }));
             }
         };
-        getSessionAndData();
-    }, [id, router]);
+        getInitialData();
+    }, [router, userId]);
+
+    // Função de Salvamento Automático (Debounced)
+    useEffect(() => {
+        if (!userId || isLoading) return;
+
+        // Não salva rascunho se não houver pelo menos um título ou referência básica para identificação inicial
+        // Mas o usuário pediu "ao iniciar", então vamos permitir salvar mesmo que esteja vazio, pois ele vai preenchendo
+        
+        const saveDraftTimer = setTimeout(async () => {
+            setIsSavingDraft(true);
+            try {
+                const draftData: any = {
+                    ...formData,
+                    corretor_id: userId,
+                    status: 'rascunho',
+                    price: parseCurrency(formData.price),
+                    condo_fee: parseCurrency(formData.condo_fee) || 0,
+                    iptu: parseCurrency(formData.iptu) || 0,
+                    down_payment: parseCurrency(formData.down_payment) || 0,
+                    monthly_payment: parseCurrency(formData.monthly_payment) || 0,
+                    keys_payment: parseCurrency(formData.keys_payment) || 0,
+                    financing_balance: parseCurrency(formData.financing_balance) || 0,
+                    area: parseCurrency(formData.area),
+                    area_total: parseCurrency(formData.area_total)
+                };
+
+                if (draftId) {
+                    draftData.id = draftId;
+                }
+
+                const { data, error } = await supabase
+                    .from('properties')
+                    .upsert(draftData)
+                    .select('id')
+                    .single();
+
+                if (error) throw error;
+                if (data) {
+                    setDraftId(data.id);
+                    setLastSaved(new Date());
+                }
+            } catch (err) {
+                console.error('Erro ao salvar rascunho:', err);
+            } finally {
+                setIsSavingDraft(false);
+            }
+        }, 3000); // 3 segundos de debounce
+
+        return () => clearTimeout(saveDraftTimer);
+    }, [formData, userId, draftId, isLoading]);
+
+    const handleResumeDraft = () => {
+        if (pendingDraft) {
+            setFormData({
+                ...formData,
+                ...pendingDraft,
+                price: pendingDraft.price?.toLocaleString('pt-BR') || '',
+                condo_fee: pendingDraft.condo_fee?.toLocaleString('pt-BR') || '',
+                iptu: pendingDraft.iptu?.toLocaleString('pt-BR') || '',
+                down_payment: pendingDraft.down_payment?.toLocaleString('pt-BR') || '',
+                monthly_payment: pendingDraft.monthly_payment?.toLocaleString('pt-BR') || '',
+                keys_payment: pendingDraft.keys_payment?.toLocaleString('pt-BR') || '',
+                financing_balance: pendingDraft.financing_balance?.toLocaleString('pt-BR') || '',
+            } as any);
+            setDraftId(pendingDraft.id);
+            showToast('Rascunho recuperado com sucesso!');
+        }
+        setShowResumeModal(false);
+    };
+
+    const handleDiscardDraft = async () => {
+        if (pendingDraft) {
+            await supabase.from('properties').delete().eq('id', pendingDraft.id);
+        }
+        setShowResumeModal(false);
+        setPendingDraft(null);
+    };
+
+
+    const parseCurrency = (val: string | number) => {
+        if (!val) return 0;
+        if (typeof val === 'number') return val;
+        let str = val.toString().trim();
+        const commaIndex = str.lastIndexOf(',');
+        const dotIndex = str.lastIndexOf('.');
+        
+        if (commaIndex > dotIndex) return Number(str.replace(/\./g, '').replace(',', '.')) || 0;
+        if (dotIndex > commaIndex && commaIndex !== -1) return Number(str.replace(/,/g, '')) || 0;
+        if (dotIndex !== -1 && commaIndex === -1) {
+             if (str.split('.').length > 2) return Number(str.replace(/\./g, '')) || 0;
+             if (/^\d+\.\d{3}$/.test(str)) return Number(str.replace(/\./g, '')) || 0;
+             return Number(str) || 0; 
+        }
+        if (commaIndex !== -1 && dotIndex === -1) return Number(str.replace(',', '.')) || 0;
+        
+        return Number(str) || 0;
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsLoading(true);
+        setMessage(null);
         if (!userId) {
-            showToast('Você precisa estar logado para editar.', 'error');
+            setMessage({ type: 'error', text: 'Você precisa estar logado para cadastrar um imóvel.' });
             return;
         }
 
@@ -421,7 +449,6 @@ export default function EditarImovel() {
             .from('properties')
             .select('id')
             .eq('reference_id', formData.reference_id.toUpperCase().trim())
-            .neq('id', id)
             .maybeSingle();
         
         if (existingRef) {
@@ -430,6 +457,7 @@ export default function EditarImovel() {
         }
 
         setIsLoading(true);
+        setMessage(null);
 
         const slugBase = generatePropertyFriendlySlug(
             formData.title,
@@ -450,7 +478,6 @@ export default function EditarImovel() {
                     .from('properties')
                     .select('id')
                     .eq('slug', finalSlug)
-                    .neq('id', id)
                     .maybeSingle();
                 
                 if (checkError) throw checkError;
@@ -462,91 +489,98 @@ export default function EditarImovel() {
                     isUnique = true;
                 }
             }
-            const { data, error } = await supabase
-                .from('properties')
-                .update({
-                    slug: finalSlug,
-                    reference_id: formData.reference_id,
-                    title: formData.title,
-                    description: formData.description,
-                    price: parseCurrency(formData.price),
-                    type: formData.type,
-                    address: formData.address,
-                    city: formData.city,
-                    neighborhood: formData.neighborhood,
-                    rooms: Number(formData.rooms) || 0,
-                    suites: Number(formData.suites) || 0,
-                    bathrooms: Number(formData.bathrooms) || 0,
-                    parking_spaces: Number(formData.parking_spaces) || 0,
-                    area: parseCurrency(formData.area),
-                    area_total: parseCurrency(formData.area_total),
-                    features: formData.features,
-                    address_number: formData.address_number,
-                    images: formData.images,
-                    video_url: formData.video_url,
-                    owner_name: formData.owner_name,
-                    owner_address: formData.owner_address,
-                    owner_contact: formData.owner_contact,
-                    owner_document: formData.owner_document,
-                    is_featured: formData.is_featured,
-                    condo_fee: parseCurrency(formData.condo_fee) || 0,
-                    iptu: parseCurrency(formData.iptu) || 0,
-                    accepts_financing: formData.accepts_financing,
-                    accepts_exchange: formData.accepts_exchange,
-                    keys_location: formData.keys_location,
-                    capturer: formData.capturer,
-                    observations: formData.observations,
-                    subtype: formData.subtype,
-                    category: formData.category,
-                    down_payment: parseCurrency(formData.down_payment) || 0,
-                    monthly_payment: parseCurrency(formData.monthly_payment) || 0,
-                    keys_payment: parseCurrency(formData.keys_payment) || 0,
-                    quarterly_payment: parseCurrency(formData.quarterly_payment) || 0,
-                    semi_annual_payment: parseCurrency(formData.semi_annual_payment) || 0,
-                    annual_payment: parseCurrency(formData.annual_payment) || 0,
-                    financing_balance: parseCurrency(formData.financing_balance) || 0,
-                    adjustment_index: formData.adjustment_index,
-                    accepts_mcmv: formData.accepts_mcmv,
-                    accepts_direct_financing: formData.accepts_direct_financing,
-                    cep: formData.cep,
-                    complement: formData.complement,
-                    state: formData.state,
-                    condo_name: formData.condo_name,
-                    block: formData.block,
-                    unit: formData.unit,
-                    year_built: Number(formData.year_built) || null,
-                    region: formData.region,
-                    floor: formData.floor,
-                    marketing_source: formData.marketing_source,
-                    is_launch: formData.is_launch,
-                    status: formData.status,
-                    corretor_id: formData.corretor_id
-                })
-                .eq('id', id)
-                .select();
 
-            if (error) throw error;
-            if (!data || data.length === 0) {
-                throw new Error('Nenhuma linha foi alterada. Verifique as permissões de acesso ou se o imóvel ainda existe.');
+            setMessage(null);
+
+            // Se já temos um draftId, usamos ele para o salvamento final em vez de criar um novo
+            const finalData: any = {
+                title: formData.title,
+                description: formData.description,
+                price: parseCurrency(formData.price),
+                type: formData.type,
+                address: formData.address,
+                city: formData.city,
+                neighborhood: formData.neighborhood,
+                rooms: Number(formData.rooms) || 0,
+                suites: Number(formData.suites) || 0,
+                bathrooms: Number(formData.bathrooms) || 0,
+                parking_spaces: Number(formData.parking_spaces) || 0,
+                area: parseCurrency(formData.area),
+                area_total: parseCurrency(formData.area_total),
+                features: formData.features,
+                address_number: formData.address_number,
+                images: formData.images,
+                video_url: formData.video_url,
+                owner_name: formData.owner_name,
+                owner_address: formData.owner_address,
+                owner_contact: formData.owner_contact,
+                owner_document: formData.owner_document,
+                is_featured: formData.is_featured,
+                condo_fee: parseCurrency(formData.condo_fee) || 0,
+                iptu: parseCurrency(formData.iptu) || 0,
+                accepts_financing: formData.accepts_financing,
+                accepts_exchange: formData.accepts_exchange,
+                keys_location: formData.keys_location,
+                capturer: formData.capturer,
+                observations: formData.observations,
+                subtype: formData.subtype,
+                category: formData.category,
+                down_payment: parseCurrency(formData.down_payment) || 0,
+                monthly_payment: parseCurrency(formData.monthly_payment) || 0,
+                keys_payment: parseCurrency(formData.keys_payment) || 0,
+                quarterly_payment: parseCurrency(formData.quarterly_payment) || 0,
+                semi_annual_payment: parseCurrency(formData.semi_annual_payment) || 0,
+                annual_payment: parseCurrency(formData.annual_payment) || 0,
+                financing_balance: parseCurrency(formData.financing_balance) || 0,
+                adjustment_index: formData.adjustment_index,
+                accepts_mcmv: formData.accepts_mcmv,
+                accepts_direct_financing: formData.accepts_direct_financing,
+                cep: formData.cep,
+                complement: formData.complement,
+                state: formData.state,
+                condo_name: formData.condo_name,
+                block: formData.block,
+                unit: formData.unit,
+                year_built: Number(formData.year_built) || null,
+                region: formData.region,
+                floor: formData.floor,
+                marketing_source: formData.marketing_source,
+                is_launch: formData.is_launch,
+                reference_id: formData.reference_id,
+                slug: finalSlug,
+                corretor_id: userId,
+                status: 'disponivel' // Agora torna oficial
+            };
+
+            let finalId = draftId;
+            if (draftId) {
+                const { error } = await supabase
+                    .from('properties')
+                    .update(finalData)
+                    .eq('id', draftId);
+                if (error) throw error;
+            } else {
+                const { data, error } = await supabase
+                    .from('properties')
+                    .insert([finalData])
+                    .select('id')
+                    .single();
+                if (error) throw error;
+                if (data) finalId = data.id;
             }
 
-            showToast('Imóvel atualizado com sucesso!', 'success');
+            // Notifica
+            showToast('Imóvel cadastrado com sucesso!');
+            
+            // Redireciona para a listagem geral de imóveis conforme solicitado
+            setTimeout(() => router.push('/painel?tab=imoveis'), 1500);
         } catch (err: any) {
-            console.error('Erro ao atualizar imóvel:', err);
-            showToast(`Erro ao atualizar: ${err.message}`, 'error');
+            console.error('Erro no Catch:', err);
+            setMessage({ type: 'error', text: `Erro ao cadastrar: ${err.message}` });
         } finally {
             setIsLoading(false);
         }
     };
-
-    if (isFetching) {
-        return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-white gap-8">
-                <Loader2 className="h-12 w-12 text-[#1B263B] animate-spin" />
-                <p className="text-[12px] font-black uppercase tracking-[0.4em] text-slate-300">Carregando Dados do Imóvel</p>
-            </div>
-        );
-    }
 
     return (
         <div className="min-h-screen bg-[#f4f7fa] flex flex-col lg:flex-row  text-[#1B263B] relative">
@@ -580,56 +614,40 @@ export default function EditarImovel() {
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             )}>
                 <div className="p-8 pb-12 flex-1 overflow-y-auto custom-scrollbar">
-                    {/* Premium Profile Header */}
-                    <div className="mb-10 p-6 rounded-[32px] bg-gradient-to-br from-white/10 to-transparent border border-white/5 relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-[#10b981]/10 blur-[40px] group-hover:bg-[#10b981]/20 transition-all duration-700" />
-                        <div className="relative z-10 flex flex-col items-center text-center">
-                            <div className="h-20 w-20 rounded-[24px] bg-[#10b981] mb-4 flex items-center justify-center text-3xl font-black shadow-2xl shadow-[#10b981]/30 border-2 border-white/20 overflow-hidden">
-                                {currentUserProfile?.avatar_url ? (
-                                    <img src={currentUserProfile.avatar_url} className="w-full h-full object-cover" alt="" />
-                                ) : (
-                                    currentUserProfile?.full_name?.charAt(0) || 'U'
-                                )}
-                            </div>
-                            <h4 className="text-sm font-black uppercase tracking-widest text-white leading-none mb-1 line-clamp-1">{currentUserProfile?.full_name || 'Usuário'}</h4>
-                            <span className="text-[10px] font-black text-[#10b981] uppercase tracking-[0.3em] bg-[#10b981]/10 px-3 py-1 rounded-full">{currentUserProfile?.role || 'Acesso'}</span>
-                        </div>
-                    </div>
-
-                    <Link href="/" className="flex items-center gap-3 mb-10 group px-4" onClick={() => setIsSidebarOpen(false)}>
-                        <div className="h-8 w-8 bg-white/5 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
-                            <Building2 className="h-4 w-4 text-[#10b981]" />
+                    <Link href="/" className="flex items-center gap-3 mb-10 group" onClick={() => setIsSidebarOpen(false)}>
+                        <div className="h-10 w-10 bg-[#10b981] rounded-xl flex items-center justify-center shadow-lg shadow-[#10b981]/20 group-hover:rotate-12 transition-transform">
+                            <Building2 className="h-6 w-6 text-white" />
                         </div>
                         <div className="flex flex-col">
-                            <span className="text-sm font-black tracking-tighter leading-none uppercase text-white/40 group-hover:text-white transition-colors">Voltar ao <span className="text-[#10b981]">Site Público</span></span>
+                            <span className="text-lg font-black tracking-tight leading-none uppercase">K. & <span className="text-[#10b981]">F. Imóveis</span></span>
+                            <span className="text-[10px] font-bold text-white/40 uppercase tracking-[0.4em]">SaaS Solution</span>
                         </div>
                     </Link>
 
                     <nav className="space-y-1">
                         <p className="text-[11px] font-black text-white/20 uppercase tracking-[0.2em] mb-4 ml-4">Navegação Principal</p>
 
-                        <Link href="/admin" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel">
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <LayoutDashboard className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">Visão Geral</span>
                             </button>
                         </Link>
 
-                        <Link href="/admin/imoveis/novo" onClick={() => setIsSidebarOpen(false)}>
-                            <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
-                                <Building2 className="h-5 w-5 text-white/20 group-hover:text-white/40" />
-                                <span className="text-sm font-bold">Novo Imóvel</span>
-                            </button>
-                        </Link>
+                        <button className="w-full flex items-center gap-4 p-4 rounded-xl bg-white/10 text-white shadow-inner relative overflow-hidden">
+                            <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 bg-[#10b981] rounded-r-full" />
+                            <Building2 className="h-5 w-5 text-[#10b981]" />
+                            <span className="text-sm font-bold tracking-wide">Novo Imóvel</span>
+                        </button>
 
-                        <Link href="/admin?tab=crm" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel?tab=crm">
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <Users className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">CRM de Clientes</span>
                             </button>
                         </Link>
 
-                        <Link href="/admin/caracteristicas" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel/caracteristicas">
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <Zap className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">Características</span>
@@ -637,35 +655,35 @@ export default function EditarImovel() {
                         </Link>
 
 
-                        <Link href="/admin?tab=financeiro" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel?tab=financeiro">
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <DollarSign className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">Financeiro</span>
                             </button>
                         </Link>
 
-                        <Link href="/admin?tab=agenda" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel?tab=agenda">
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <Calendar className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">Agenda de Visitas</span>
                             </button>
                         </Link>
 
-                        <Link href="/admin?tab=documentos" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel?tab=documentos" onClick={() => setIsSidebarOpen(false)}>
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <FileText className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">Documentos</span>
                             </button>
                         </Link>
 
-                        <Link href="/admin?tab=parceiros" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel?tab=parceiros" onClick={() => setIsSidebarOpen(false)}>
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <Handshake className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">Nossos Parceiros</span>
                             </button>
                         </Link>
 
-                        <Link href="/admin?tab=config" onClick={() => setIsSidebarOpen(false)}>
+                        <Link href="/painel?tab=config" onClick={() => setIsSidebarOpen(false)}>
                             <button className="w-full flex items-center gap-4 p-4 rounded-xl transition-all duration-300 group hover:bg-white/5 text-white/40 hover:text-white/80">
                                 <Settings className="h-5 w-5 text-white/20 group-hover:text-white/40" />
                                 <span className="text-sm font-bold">Configurações</span>
@@ -673,78 +691,64 @@ export default function EditarImovel() {
                         </Link>
                     </nav>
                 </div>
-
-                <div className="mt-auto p-8 space-y-4 bg-black/20">
-                    <button
-                        onClick={async () => {
-                            await supabase.auth.signOut();
-                            router.push('/login');
-                        }}
-                        className="w-full flex items-center gap-4 p-5 rounded-2xl text-white/40 hover:text-white hover:bg-red-500/80 transition-all group shadow-lg overflow-hidden relative"
-                    >
-                        <div className="absolute inset-0 bg-gradient-to-r from-red-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <LogOut className="h-5 w-5 text-white/10 group-hover:text-white relative z-10" />
-                        <span className="text-xs font-black uppercase tracking-[0.3em] relative z-10">Encerrar Sessão</span>
-                    </button>
-                    <div className="text-[9px] font-black text-white/10 uppercase tracking-[0.5em] text-center">Version 4.2.0 • Premium</div>
-                </div>
             </aside>
 
             {/* Main Content */}
             <main className="flex-1 flex flex-col min-h-[calc(100vh-80px)] lg:min-h-screen">
                 <header className="h-auto py-6 lg:h-24 bg-white border-b border-slate-100 flex items-center justify-between px-6 lg:px-12 sticky top-0 lg:top-0 z-40">
                     <div className="flex items-center gap-4">
-                        <Link href="/admin" className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-[#1B263B] hover:bg-slate-100 transition-all group">
+                        <Link href="/painel" className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-[#1B263B] hover:bg-slate-100 transition-all group">
                             <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
                         </Link>
-                        <h1 className="text-xl font-black tracking-tighter uppercase">Editar Imóvel: <span className="text-[#10b981]">{formData.reference_id}</span></h1>
+                        <h1 className="text-xl font-black tracking-tighter uppercase">Novo Imóvel</h1>
                     </div>
 
-                    <div className="flex-1 flex items-center gap-8">
-                        <div className="hidden xl:block flex-1 max-w-md">
+                    <div className="flex items-center gap-6">
+                        {/* Indicador de Salvamento Automático */}
+                        <div className="hidden lg:flex items-center gap-3 px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl transition-all">
+                            {isSavingDraft ? (
+                                <Loader2 className="h-4 w-4 text-[#10b981] animate-spin" />
+                            ) : (
+                                <CheckCircle2 className="h-4 w-4 text-slate-300" />
+                            )}
+                            <div className="flex flex-col">
+                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 leading-tight">Salvamento Automático</span>
+                                <span className="text-[10px] font-bold text-slate-500 lowercase leading-tight">
+                                    {isSavingDraft ? 'Processando...' : lastSaved ? `Salvo às ${lastSaved.toLocaleTimeString()}` : 'Aguardando inserção...'}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="hidden xl:block flex-1 max-w-md mx-4">
                             <AdminSearchBar />
                         </div>
-                        
-                        <div className="flex items-center gap-4 ml-auto">
+
+                        <div className="flex items-center gap-4">
                             <button
                                 type="button"
                                 onClick={() => setIsAIModalOpen(true)}
-                                className="hidden md:flex items-center gap-3 bg-[#1B263B] text-white px-6 py-3 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group"
+                                className="flex items-center gap-3 bg-[#1B263B] text-white px-6 py-3 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group"
                             >
                                 <Zap className="h-4 w-4 fill-[#10b981] text-[#10b981] group-hover:fill-white group-hover:text-white transition-colors" />
                                 Importar com IA
                             </button>
-                            <div className="h-8 w-px bg-slate-100 hidden md:block" />
-                            <div className="flex items-center gap-4 cursor-pointer group p-2 hover:bg-slate-50 rounded-2xl transition-all">
-                                <div className="flex flex-col text-right">
-                                    <span className="text-sm font-black uppercase tracking-tight text-[#1B263B] group-hover:text-[#10b981] transition-colors">{currentUserProfile?.full_name || 'Usuário'}</span>
-                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{currentUserProfile?.role || 'Acesso'} Master</span>
-                                </div>
-                                <div className="h-12 w-12 rounded-2xl bg-[#1B263B] text-white flex items-center justify-center font-black group-hover:scale-110 group-hover:bg-[#10b981] transition-all shadow-xl shadow-[#1B263B]/10 overflow-hidden">
-                                    {currentUserProfile?.avatar_url ? (
-                                        <img src={currentUserProfile.avatar_url} className="w-full h-full object-cover" alt="" />
-                                    ) : (
-                                        currentUserProfile?.full_name?.charAt(0) || 'U'
-                                    )}
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </header>
 
-                <div className="p-8 lg:p-12 max-w-5xl mx-auto w-full">
-                    
-                    {auditData && (
-                        <div className="mb-8 p-4 bg-[#1B263B]/5 border border-[#1B263B]/10 rounded-2xl flex items-center gap-3">
-                            <ShieldCheck className="h-5 w-5 text-[#1B263B]" />
-                            <p className="text-sm font-bold text-[#1B263B]">
-                                Última Modificação efetuada por <span className="text-[#10b981]">{auditData.name}</span> em <span className="font-black">{auditData.date}</span>
-                            </p>
+                <div className="p-12 max-w-5xl mx-auto w-full">
+                    {message && (
+                        <div className={clsx(
+                            "mb-8 p-6 rounded-[30px] border flex items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-500",
+                            message.type === 'success' ? "bg-emerald-50 border-emerald-100 text-emerald-800" : "bg-red-50 border-red-100 text-red-800"
+                        )}>
+                            {message.type === 'success' ? <CheckCircle2 className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
+                            <p className="font-bold text-sm uppercase tracking-widest">{message.text}</p>
                         </div>
                     )}
 
                     <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
-                        {/* 1. Informações Básicas */}
+                        {/* 1. Dados Básicos */}
                         <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
@@ -909,7 +913,7 @@ export default function EditarImovel() {
                                             <div className="flex justify-between items-center mb-2 ml-2">
                                                 <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Descrição Detalhada do Imóvel</label>
                                             </div>
-                                            
+
                                             <SEODescriptionAssistant 
                                                 description={formData.description}
                                                 neighborhood={formData.neighborhood}
@@ -1557,7 +1561,7 @@ export default function EditarImovel() {
                                                         >
                                                             <div className="flex items-center gap-3">
                                                                 <div className={clsx(
-                                                                    "h-6 w-6 rounded-lg flex items-center justify-center transition-all",
+                                                                    "h-6 w-6 rounded-lg flex items-center justify-center transition-colors",
                                                                     (formData.features as string[]).includes(feature) ? "bg-white/20 text-white" : "bg-white text-slate-300"
                                                                 )}>
                                                                     {(() => {
@@ -1609,19 +1613,6 @@ export default function EditarImovel() {
                                                 <option value="instagram" className="bg-[#1B263B]">Instagram</option>
                                                 <option value="placa" className="bg-[#1B263B]">Placa no Local</option>
                                                 <option value="indicacao" className="bg-[#1B263B]">Indicação</option>
-                                            </select>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2">Transferir para Corretor</label>
-                                            <select
-                                                className="w-full bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all appearance-none text-white"
-                                                value={formData.corretor_id}
-                                                onChange={e => setFormData({ ...formData, corretor_id: e.target.value })}
-                                            >
-                                                <option value="" className="bg-[#1B263B]">Selecione um Corretor</option>
-                                                {brokers.map(b => (
-                                                    <option key={b.id} value={b.id} className="bg-[#1B263B]">{b.full_name}</option>
-                                                ))}
                                             </select>
                                         </div>
                                         <div className="space-y-2">
@@ -1702,7 +1693,7 @@ export default function EditarImovel() {
 
                         {/* Botões de Ação */}
                         <div className="flex items-center justify-end gap-6 pt-10 pb-20">
-                            <Link href="/admin">
+                            <Link href="/painel/imoveis">
                                 <button type="button" className="px-10 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-white transition-all">Descartar</button>
                             </Link>
                             <button
@@ -1711,12 +1702,12 @@ export default function EditarImovel() {
                                 className="bg-[#1B263B] text-white px-12 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-4 disabled:opacity-50"
                             >
                                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4 text-[#10b981]" />}
-                                {isLoading ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
+                                {isLoading ? 'SALVANDO...' : 'CADASTRAR IMÓVEL'}
                             </button>
                         </div>
                     </form>
                 </div>
-            </main>
+            </main >
 
             {/* AI Magic Modal */}
             {isAIModalOpen && (
@@ -1769,7 +1760,7 @@ export default function EditarImovel() {
                     </div>
                 </div>
             )}
-
+            
             {toast && (
                 <Toast 
                     message={toast.message} 
@@ -1777,6 +1768,43 @@ export default function EditarImovel() {
                     onClose={() => setToast(null)} 
                 />
             )}
-        </div>
+
+            {/* Resume Draft Modal */}
+            {showResumeModal && (
+                <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[200] flex items-center justify-center p-6 animate-in fade-in duration-300">
+                    <div className="bg-white w-full max-w-lg rounded-[40px] overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-500">
+                        <div className="p-10 space-y-8 text-center">
+                            <div className="h-20 w-20 rounded-3xl bg-[#10b981]/10 flex items-center justify-center mx-auto mb-6">
+                                <Zap className="h-10 w-10 text-[#10b981] fill-[#10b981]" />
+                            </div>
+                            <div className="space-y-4">
+                                <h3 className="text-2xl font-black text-[#1B263B] tracking-tighter uppercase leading-tight">Continuar de onde parou?</h3>
+                                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
+                                    Detectamos um cadastro que não foi finalizado. <br />
+                                    Deseja recuperar os dados e continuar?
+                                </p>
+                            </div>
+
+                            <div className="flex flex-col gap-3">
+                                <button
+                                    onClick={handleResumeDraft}
+                                    className="w-full bg-[#1B263B] text-white py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3"
+                                >
+                                    <CheckCircle2 className="h-4 w-4 text-[#10b981]" />
+                                    Sim, Restaurar Rascunho
+                                </button>
+                                <button
+                                    onClick={handleDiscardDraft}
+                                    className="w-full py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 transition-all"
+                                >
+                                    Não, descartar e começar novo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div >
     );
 }
+

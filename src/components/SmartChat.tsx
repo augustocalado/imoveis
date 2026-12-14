@@ -101,7 +101,7 @@ export default function SmartChat() {
              }
         };
 
-        if (!pathname?.startsWith('/admin')) {
+        if (!pathname?.startsWith('/painel')) {
              initChat();
         }
     }, [pathname]);
@@ -199,7 +199,7 @@ export default function SmartChat() {
         await callChatAPI(text);
     };
 
-    if (pathname?.startsWith('/admin')) {
+    if (pathname?.startsWith('/painel')) {
         return null;
     }
 

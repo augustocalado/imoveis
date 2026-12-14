@@ -37,7 +37,7 @@ export default function LoginPage() {
             console.log('Login successful. Role detected:', finalRole);
 
             // Full navigation to ensure cookies are picked up by middleware
-            if (finalRole === 'admin') window.location.href = '/admin';
+            if (finalRole === 'admin') window.location.href = '/painel';
             else if (finalRole === 'corretor') window.location.href = '/corretor';
             else window.location.href = '/cliente';
             

@@ -473,7 +473,7 @@ export default function CorretorDashboard() {
                                                             )}>{item.status}</span>
                                                         </div>
                                                         <div className="absolute bottom-4 right-4 flex gap-2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-                                                            <Link href={`/admin/imoveis/editar/${item.id}`}>
+                                                            <Link href={`/painel/imoveis/editar/${item.id}`}>
                                                                 <button className="h-10 w-10 rounded-xl bg-white/90 backdrop-blur-md text-[#1B263B] hover:bg-[#10b981] hover:text-white transition-all flex items-center justify-center shadow-lg">
                                                                     <Pencil className="h-4 w-4" />
                                                                 </button>
@@ -568,13 +568,13 @@ export default function CorretorDashboard() {
                                         />
                                     </div>
                                     <div className="flex flex-wrap items-center gap-3">
-                                         <Link href="/admin/imoveis/desabilitados">
+                                         <Link href="/painel/imoveis/desabilitados">
                                              <button className="bg-amber-500/10 text-amber-600 border border-amber-500/30 px-6 py-4 rounded-3xl text-[12px] font-black uppercase tracking-widest hover:bg-amber-500 hover:text-white transition-all flex items-center gap-2">
                                                  <Power className="h-4 w-4" />
                                                  Desabilitados
                                              </button>
                                          </Link>
-                                         <Link href="/admin/imoveis/novo">
+                                         <Link href="/painel/imoveis/novo">
                                              <button className="bg-[#1B263B] text-white px-10 py-4 rounded-3xl text-[12px] font-black uppercase tracking-widest shadow-2xl hover:bg-[#10b981] transition-all flex items-center gap-3">
                                                  <Plus className="h-5 w-5" />
                                                  Novo Imóvel
@@ -610,7 +610,7 @@ export default function CorretorDashboard() {
                                                 </div>
                                             </div>
                                             <div className="flex gap-4 pt-2">
-                                                <Link href={`/admin/imoveis/editar/${item.id}`} className="flex-1">
+                                                <Link href={`/painel/imoveis/editar/${item.id}`} className="flex-1">
                                                     <button className="w-full bg-[#1B263B] text-white py-5 rounded-2xl font-black text-[11px] uppercase tracking-[0.2em] hover:bg-[#10b981] transition-all shadow-xl shadow-[#1B263B]/20">Editar</button>
                                                 </Link>
                                                 <Link href={`/imovel/${item.slug}`} className="flex-1">

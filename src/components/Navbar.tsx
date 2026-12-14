@@ -114,7 +114,7 @@ export default function Navbar() {
         { name: 'Contato', href: '/contato' },
     ];
 
-    if (pathname.startsWith('/admin') || pathname.startsWith('/corretor') || pathname.startsWith('/cliente')) return null;
+    if (pathname.startsWith('/painel') || pathname.startsWith('/corretor') || pathname.startsWith('/cliente')) return null;
 
     return (
         <header 
@@ -213,7 +213,7 @@ export default function Navbar() {
                                 {user ? (
                                     <>
                                         <Link
-                                            href={profile?.role === 'admin' ? '/admin' : profile?.role === 'corretor' ? '/corretor' : '/cliente'}
+                                            href={profile?.role === 'admin' ? '/painel' : profile?.role === 'corretor' ? '/corretor' : '/cliente'}
                                             className="flex items-center gap-2 bg-white/10 hover:bg-white/20 p-2.5 rounded-xl transition-all text-white border border-white/5 shadow-xl"
                                         >
                                             <LayoutDashboard className="h-5 w-5" />

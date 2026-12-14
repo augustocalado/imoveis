@@ -9,7 +9,10 @@ export default function robots(): MetadataRoute.Robots {
                 userAgent: '*',
                 allow: '/',
                 disallow: [
+                    // /admin não existe mais (404); /painel é a área interna pós-login.
+                    '/admin',
                     '/admin/',
+                    '/painel/',
                     '/corretor/',
                     '/cliente/',
                     '/api/',

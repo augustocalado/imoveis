@@ -365,7 +365,7 @@ function AdminDashboardContent() {
     const menuItems = [
         { id: 'overview', label: 'Visão Geral', icon: LayoutDashboard },
         { id: 'imoveis', label: 'Gestão de Imóveis', icon: Building2 },
-        { id: 'desabilitados', label: 'Imóveis Desabilitados', icon: Power, isLink: true, href: '/admin/imoveis/desabilitados' },
+        { id: 'desabilitados', label: 'Imóveis Desabilitados', icon: Power, isLink: true, href: '/painel/imoveis/desabilitados' },
         { id: 'blog', label: 'Blog e Conteúdo', icon: Newspaper, roles: ['admin'] },
         { id: 'crm', label: 'CRM de Clientes', icon: Users },
         { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
@@ -540,7 +540,7 @@ function AdminDashboardContent() {
                                     onClick={() => {
                                         setCurrentTab(item.id as Tab);
                                         setIsSidebarOpen(false);
-                                        router.push(`/admin?tab=${item.id}`, { scroll: false });
+                                        router.push(`/painel?tab=${item.id}`, { scroll: false });
                                     }}
 
                                     className={clsx(
@@ -563,7 +563,7 @@ function AdminDashboardContent() {
                         onClick={() => {
                             setCurrentTab('perfil');
                             setIsSidebarOpen(false);
-                            router.push(`/admin?tab=perfil`, { scroll: false });
+                            router.push(`/painel?tab=perfil`, { scroll: false });
                         }}
                         className={clsx(
                             "w-full flex items-center gap-4 p-3 rounded-xl transition-all group",
@@ -771,12 +771,12 @@ function AdminDashboardContent() {
                         <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
                             {/* Header do Tab de Imóveis */}
                             <div className="flex flex-col sm:flex-row justify-end items-center gap-3 pb-6 border-b border-slate-100 mb-8">
-                                <Link href="/admin/imoveis/desabilitados" className="w-full sm:w-auto">
+                                <Link href="/painel/imoveis/desabilitados" className="w-full sm:w-auto">
                                     <button className="w-full bg-amber-500/10 text-amber-600 border border-amber-500/30 px-6 py-4 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-white hover:scale-105 transition-all flex items-center justify-center gap-2">
                                         <Power className="h-4 w-4" /> Imóveis Desabilitados
                                     </button>
                                 </Link>
-                                <Link href="/admin/imoveis/novo" className="w-full sm:w-auto">
+                                <Link href="/painel/imoveis/novo" className="w-full sm:w-auto">
                                     <button className="w-full bg-[#1B263B] text-white px-8 py-4 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-[#1B263B]/20 hover:bg-[#10b981] hover:scale-105 transition-all flex items-center justify-center gap-3">
                                         <Plus className="h-4 w-4" /> Cadastrar Imóvel
                                     </button>
@@ -866,7 +866,7 @@ function AdminDashboardContent() {
                                                     >
                                                         <Search className="h-4 w-4" />
                                                     </button>
-                                                    <Link href={`/admin/imoveis/editar/${item.id}`}>
+                                                    <Link href={`/painel/imoveis/editar/${item.id}`}>
                                                         <button className="h-10 w-10 rounded-xl bg-slate-50 text-[#1B263B] hover:bg-[#10b981] hover:text-white transition-all flex items-center justify-center border border-slate-100" title="Editar">
                                                             <Edit2 className="h-4 w-4" />
                                                         </button>
@@ -1470,7 +1470,7 @@ function AdminDashboardContent() {
                                     </div>
 
                                     <div className="flex gap-4 mt-12">
-                                        <Link href={`/admin/imoveis/editar/${selectedProperty.id}`} className="flex-1">
+                                        <Link href={`/painel/imoveis/editar/${selectedProperty.id}`} className="flex-1">
                                             <button className="w-full bg-[#1B263B] text-white py-5 rounded-2xl font-black text-[12px] uppercase tracking-widest shadow-xl shadow-[#1B263B]/20 hover:scale-[1.03] transition-all">Editar Completo</button>
                                         </Link>
                                         <Link href={`/imovel/${selectedProperty.slug}`} target="_blank" className="flex-1">
