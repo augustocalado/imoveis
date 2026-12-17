@@ -15,9 +15,11 @@ export async function middleware(req: NextRequest) {
         return NextResponse.redirect(`https://www.katiaeflavioimoveis.com.br${url.pathname}${url.search}`, 301);
     }
 
-    // /admin não existe mais (nem para logado, nem para visitante).
+    // /admin não existe mais (nem para logado, nem para visitante): exibe a página 404 estilizada.
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
-        return new NextResponse(null, { status: 404 });
+        url.pathname = '/404';
+        url.search = '';
+        return NextResponse.rewrite(url);
     }
 
     const res = NextResponse.next();

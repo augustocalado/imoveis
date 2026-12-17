@@ -3,7 +3,6 @@ import { unstable_cache } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase-server';
 import { AVAILABLE_PROPERTY_STATUSES } from '@/lib/property-status';
 import { PROPERTY_CARD_COLUMNS, PROPERTY_PUBLIC_COLUMNS_LEGACY, isMissingColumnError } from '@/lib/property-columns';
-import { getRawNeighborhoodVariants } from '@/utils/neighborhood';
 
 /**
  * Catálogo servido por uma rota cacheada.
@@ -56,8 +55,14 @@ function buildQuery(sp: URLSearchParams, columns: string) {
         query = query.or(searchTerms.join(','));
     } else {
         if (neighborhood) {
-            const list = neighborhood.split(',');
-            query = query.in('neighborhood', getRawNeighborhoodVariants(list));
+            const list = neighborhood
+                .split(/[,;]+/)
+                .map((item) => item.replace(/[(),]/g, ' ').replace(/\s+/g, ' ').trim())
+                .filter(Boolean);
+            if (list.length > 0) {
+                const orFilter = list.map((item) => `neighborhood.ilike.%${item}%`).join(',');
+                query = query.or(orFilter);
+            }
         }
 
         const price = parseNumber(maxPrice);

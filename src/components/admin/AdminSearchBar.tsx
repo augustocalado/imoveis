@@ -1,18 +1,36 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Loader2, Building2, MapPin, Hash, X } from 'lucide-react';
+import { Search, Loader2, Building2, MapPin, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { getNeighborhoodsClient } from '@/lib/settings-client';
+import { normalizeNeighborhoodList } from '@/utils/neighborhood';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
+
+const normalizeKey = (value: string) =>
+    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+const sanitizeForOr = (value: string) =>
+    value.replace(/[(),]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export default function AdminSearchBar() {
     const [searchTerm, setSearchTerm] = useState('');
     const [results, setResults] = useState<any[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
+    const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
+    const [rawNeighborhoodsMap, setRawNeighborhoodsMap] = useState<Record<string, string[]>>({});
     const dropdownRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
+
+    useEffect(() => {
+        getNeighborhoodsClient().then((rows) => {
+            const { unique, mapToRaw } = normalizeNeighborhoodList(rows.map((r) => r.neighborhood));
+            setNeighborhoods(unique);
+            setRawNeighborhoodsMap(mapToRaw);
+        });
+    }, []);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -26,7 +44,8 @@ export default function AdminSearchBar() {
 
     useEffect(() => {
         const fetchResults = async () => {
-            if (searchTerm.trim().length < 2) {
+            const raw = searchTerm.trim();
+            if (raw.length < 2) {
                 setResults([]);
                 setIsSearching(false);
                 return;
@@ -36,13 +55,67 @@ export default function AdminSearchBar() {
             setIsOpen(true);
 
             try {
+                const buildNeighborhoodConditions = (term: string) => {
+                    const conditions = new Set<string>();
+                    const cleanTerm = sanitizeForOr(term);
+                    if (cleanTerm) {
+                        conditions.add(`neighborhood.ilike.%${cleanTerm}%`);
+                    }
+
+                    const key = normalizeKey(term);
+                    if (key.length >= 2) {
+                        for (const normName of neighborhoods) {
+                            if (normalizeKey(normName).includes(key)) {
+                                const cleanNorm = sanitizeForOr(normName);
+                                if (cleanNorm) conditions.add(`neighborhood.ilike.%${cleanNorm}%`);
+                                for (const rawVal of rawNeighborhoodsMap[normName] || []) {
+                                    const cleanRaw = sanitizeForOr(rawVal);
+                                    if (cleanRaw) conditions.add(`neighborhood.ilike.%${cleanRaw}%`);
+                                }
+                            }
+                        }
+                    }
+
+                    return Array.from(conditions);
+                };
+
+                const hasSeparator = /[,;]/.test(raw);
+                const parts = raw.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
+
+                let orFilter = '';
+                let limitCount = 8;
+
+                if (hasSeparator && parts.length > 0) {
+                    const allConditions = Array.from(
+                        new Set(parts.flatMap((part) => buildNeighborhoodConditions(part)))
+                    );
+                    orFilter = allConditions.join(',');
+                    limitCount = 20;
+                } else {
+                    const s = sanitizeForOr(raw);
+                    if (s) {
+                        const baseConditions = [
+                            `title.ilike.%${s}%`,
+                            `reference_id.ilike.%${s}%`,
+                            ...buildNeighborhoodConditions(raw),
+                        ];
+                        orFilter = Array.from(new Set(baseConditions)).join(',');
+                    }
+                }
+
+                if (!orFilter) {
+                    setResults([]);
+                    setIsSearching(false);
+                    return;
+                }
+
                 const { data, error } = await supabase
                     .from('properties')
                     .select('id, title, reference_id, neighborhood, city')
-                    .or(`title.ilike.%${searchTerm}%,reference_id.ilike.%${searchTerm}%,neighborhood.ilike.%${searchTerm}%`)
+                    .or(orFilter)
                     .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL'])
                     .order('created_at', { ascending: false })
-                    .limit(8);
+                    .limit(limitCount);
 
                 if (!error) {
                     setResults(data || []);
@@ -56,7 +129,7 @@ export default function AdminSearchBar() {
 
         const timeoutId = setTimeout(fetchResults, 300);
         return () => clearTimeout(timeoutId);
-    }, [searchTerm]);
+    }, [searchTerm, neighborhoods, rawNeighborhoodsMap]);
 
     const handleSelect = (propertyId: string) => {
         setIsOpen(false);
@@ -79,7 +152,8 @@ export default function AdminSearchBar() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onFocus={() => searchTerm.length >= 2 && setIsOpen(true)}
-                    placeholder="Buscar por ref, título ou bairro..."
+                    placeholder="Ref, título ou bairros (por vírgula)..."
+                    aria-label="Buscar por referência, título ou bairros separados por vírgula"
                     className="w-full bg-white border border-slate-200 pl-11 pr-10 py-2.5 rounded-xl text-base sm:text-sm font-medium text-slate-700 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-300 transition-all placeholder:text-slate-400"
                 />
                 {searchTerm && (
@@ -116,8 +190,9 @@ export default function AdminSearchBar() {
                                     <div className="flex flex-col flex-1 min-w-0">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="text-[10px] font-black text-[#10b981] uppercase tracking-widest">REF: {item.reference_id}</span>
-                                            <div className="flex items-center gap-1 text-[9px] font-bold text-slate-300 whitespace-nowrap">
-                                                <MapPin className="h-2.5 w-2.5" /> {item.neighborhood?.split(' ')[0]}
+                                            <div className="flex items-center gap-1 text-[9px] font-bold text-slate-400 max-w-[140px]">
+                                                <MapPin className="h-2.5 w-2.5 shrink-0" />
+                                                <span className="truncate">{item.neighborhood}</span>
                                             </div>
                                         </div>
                                         <h4 className="text-sm font-bold text-[#1B263B] truncate group-hover/item:text-[#10b981] transition-colors">{item.title}</h4>
