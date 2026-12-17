@@ -466,7 +466,7 @@ function AdminDashboardContent() {
 
     return (
         <div className={clsx(
-            "kf-admin min-h-screen flex flex-col lg:flex-row relative transition-colors duration-500 overflow-x-hidden",
+            "kf-admin min-h-screen flex flex-col lg:flex-row relative transition-colors duration-500 overflow-x-clip",
             isDarkMode ? "bg-[#0b1120] text-slate-100 dark-theme" : "bg-[#f6f8fb] text-slate-800"
         )}>
             {/* Mobile Sidebar Overlay */}
@@ -554,7 +554,7 @@ function AdminDashboardContent() {
 
             {/* Sidebar */}
             <aside className={clsx(
-                "w-[min(300px,86vw)] border-r fixed lg:sticky top-0 h-[100dvh] lg:h-screen z-[70] flex flex-col transition-transform duration-300 shadow-2xl lg:shadow-none",
+                "w-[min(300px,86vw)] shrink-0 border-r fixed lg:sticky top-0 h-[100dvh] lg:h-screen z-[70] flex flex-col transition-transform duration-300 shadow-2xl lg:shadow-none",
                 isDarkMode ? "bg-[#0f172a] text-slate-100 border-slate-800" : "bg-white text-slate-700 border-slate-200/80",
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             )}>

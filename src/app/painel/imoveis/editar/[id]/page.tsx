@@ -549,7 +549,7 @@ export default function EditarImovel() {
     }
 
     return (
-        <div className="min-h-screen bg-[#f4f7fa] flex flex-col lg:flex-row text-[#1B263B] relative overflow-x-hidden">
+        <div className="min-h-screen bg-[#f4f7fa] flex flex-col lg:flex-row text-[#1B263B] relative overflow-x-clip">
             {/* Mobile Sidebar Overlay */}
             {isSidebarOpen && (
                 <div
@@ -576,7 +576,7 @@ export default function EditarImovel() {
 
             {/* Sidebar */}
             <aside className={clsx(
-                "w-[min(300px,86vw)] lg:w-72 bg-[#1B263B] text-white fixed lg:sticky top-0 h-[100dvh] lg:h-screen z-[58] flex flex-col shadow-2xl transition-transform duration-500",
+                "w-[min(300px,86vw)] lg:w-72 shrink-0 bg-[#1B263B] text-white fixed lg:sticky top-0 h-[100dvh] lg:h-screen z-[58] flex flex-col shadow-2xl transition-transform duration-500",
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             )}>
                 <div className="p-5 sm:p-8 pb-10 sm:pb-12 flex-1 overflow-y-auto custom-scrollbar">
@@ -691,7 +691,7 @@ export default function EditarImovel() {
             </aside>
 
             {/* Main Content */}
-            <main className="flex-1 flex flex-col min-h-[calc(100vh-80px)] lg:min-h-screen">
+            <main className="flex-1 min-w-0 flex flex-col min-h-[calc(100vh-80px)] lg:min-h-screen">
                 <header className="min-h-16 py-3 sm:py-4 lg:h-24 lg:py-6 bg-white border-b border-slate-100 flex items-center justify-between gap-3 px-3.5 sm:px-6 lg:px-12 sticky top-0 lg:top-0 z-40">
                     <div className="flex items-center gap-3 min-w-0">
                         <Link href="/painel" className="h-10 w-10 shrink-0 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-[#1B263B] hover:bg-slate-100 transition-all group">
