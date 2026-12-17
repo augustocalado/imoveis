@@ -62,18 +62,18 @@ export default function FollowUpFunnel() {
     }
 
     return (
-        <div className="flex gap-4 overflow-x-auto pb-10 custom-scrollbar -mx-4 px-4 min-h-[70vh]">
+        <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-10 custom-scrollbar -mx-3.5 sm:-mx-4 px-3.5 sm:px-4 min-h-[60vh] sm:min-h-[70vh]">
             {STAGES.map((stage) => {
                 const stageLeads = leads.filter(l => (l.status || 'Novo') === stage.id);
                 return (
-                    <div key={stage.id} className="min-w-[280px] w-[320px] flex flex-col gap-4">
+                    <div key={stage.id} className="min-w-[260px] w-[280px] sm:min-w-[280px] sm:w-[320px] flex flex-col gap-3 sm:gap-4 shrink-0">
                         {/* Stage Header */}
-                        <div className="flex items-center justify-between px-3 py-1">
+                        <div className="flex items-center justify-between px-2 sm:px-3 py-1">
                             <div className="flex items-center gap-2">
                                 <div className={clsx("p-2 rounded-lg", stage.color)}>
                                     <stage.icon className="h-4 w-4" />
                                 </div>
-                                <h4 className="text-[12px] font-black uppercase tracking-widest text-slate-700">{stage.title}</h4>
+                                <h4 className="text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest text-slate-700">{stage.title}</h4>
                             </div>
                             <span className="bg-slate-100 text-slate-500 text-[10px] font-black px-2 py-0.5 rounded-full">
                                 {stageLeads.length}
@@ -81,7 +81,7 @@ export default function FollowUpFunnel() {
                         </div>
 
                         {/* Drop Zone / Cards List */}
-                        <div className="flex-1 bg-slate-50/50 rounded-[32px] p-3 border border-slate-100 space-y-3 min-h-[500px]">
+                        <div className="flex-1 bg-slate-50/50 rounded-2xl sm:rounded-[32px] p-2.5 sm:p-3 border border-slate-100 space-y-3 min-h-[400px] sm:min-h-[500px]">
                             {stageLeads.map((lead) => (
                                 <div 
                                     key={lead.id}
@@ -100,9 +100,9 @@ export default function FollowUpFunnel() {
                                                 // Just a placeholder, ideally this triggers the detail modal
                                                 window.dispatchEvent(new CustomEvent('select-lead', { detail: lead }));
                                             }}
-                                            className="opacity-0 group-hover:opacity-100 p-1 hover:bg-slate-100 rounded-md transition-all text-slate-400"
+                                            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-2 sm:p-1 hover:bg-slate-100 rounded-md transition-all text-slate-400"
                                         >
-                                            <ChevronRight className="h-3 w-3" />
+                                            <ChevronRight className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                                         </button>
                                     </div>
 
@@ -126,9 +126,9 @@ export default function FollowUpFunnel() {
                                                     const idx = STAGES.findIndex(s => s.id === stage.id);
                                                     if (idx > 0) updateStatus(lead.id, STAGES[idx - 1].id);
                                                 }}
-                                                className="p-1.5 text-slate-300 hover:text-accent disabled:opacity-0 transition-colors"
+                                                className="p-2 sm:p-1.5 text-slate-300 hover:text-accent disabled:opacity-0 transition-colors"
                                             >
-                                                <ArrowLeftCircle className="h-4 w-4" />
+                                                <ArrowLeftCircle className="h-5 w-5 sm:h-4 sm:w-4" />
                                             </button>
                                             <button 
                                                 disabled={stage.id === 'arquivado' || stage.id === 'Fechado'}
@@ -136,9 +136,9 @@ export default function FollowUpFunnel() {
                                                     const idx = STAGES.findIndex(s => s.id === stage.id);
                                                     if (idx < STAGES.length - 1) updateStatus(lead.id, STAGES[idx + 1].id);
                                                 }}
-                                                className="p-1.5 text-slate-300 hover:text-accent disabled:opacity-0 transition-colors"
+                                                className="p-2 sm:p-1.5 text-slate-300 hover:text-accent disabled:opacity-0 transition-colors"
                                             >
-                                                <ArrowRightCircle className="h-4 w-4" />
+                                                <ArrowRightCircle className="h-5 w-5 sm:h-4 sm:w-4" />
                                             </button>
                                         </div>
                                         

@@ -79,8 +79,8 @@ export default function AdminSearchBar() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onFocus={() => searchTerm.length >= 2 && setIsOpen(true)}
-                    placeholder="Buscar por Ref, Título ou Bairro..."
-                    className="w-full bg-slate-50 border border-slate-100 pl-12 pr-10 py-3.5 rounded-2xl text-sm font-bold outline-none focus:ring-4 focus:ring-[#10b981]/10 focus:bg-white transition-all placeholder:text-slate-300"
+                    placeholder="Buscar por ref, título ou bairro..."
+                    className="w-full bg-white border border-slate-200 pl-11 pr-10 py-2.5 rounded-xl text-base sm:text-sm font-medium text-slate-700 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-300 transition-all placeholder:text-slate-400"
                 />
                 {searchTerm && (
                     <button 
@@ -100,7 +100,7 @@ export default function AdminSearchBar() {
                             <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">Buscando Imóveis...</span>
                         </div>
                     ) : results.length > 0 ? (
-                        <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
+                        <div className="max-h-[60vh] sm:max-h-[400px] overflow-y-auto custom-scrollbar">
                             <div className="p-3 border-b border-slate-50 bg-slate-50/50">
                                 <span className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 ml-2">Resultados Encontrados ({results.length})</span>
                             </div>

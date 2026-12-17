@@ -100,6 +100,18 @@ export default function PropertyCard({ prop, index, onVideoClick, specs: initial
         }
     }, [initialSpecs]);
 
+    // Garante que a vaga de garagem apareça no card mesmo que a lista de
+    // atributos configurada no admin não inclua "parking_spaces".
+    const displaySpecs = (() => {
+        if (!prop?.parking_spaces || specs.some((s: any) => s.field === 'parking_spaces')) return specs;
+        const next = [...specs];
+        const areaIdx = next.findIndex((s: any) => s.field === 'area');
+        const parkingSpec = { id: 'parking', label: 'Vagas', field: 'parking_spaces', icon: 'Car' };
+        if (areaIdx === -1) next.push(parkingSpec);
+        else next.splice(areaIdx, 0, parkingSpec);
+        return next;
+    })();
+
     return (
         <article className="group flex flex-col bg-white rounded-[40px] overflow-hidden p-2 shadow-xl hover:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] transition-all duration-700 border border-slate-100 relative h-full">
             <Link href={`/${prop.slug}`} className="relative h-64 rounded-[32px] overflow-hidden mb-4 block group-hover:shadow-2xl transition-all duration-700">
@@ -170,7 +182,7 @@ export default function PropertyCard({ prop, index, onVideoClick, specs: initial
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    {specs.map((spec: any, i: number) => {
+                    {displaySpecs.map((spec: any, i: number) => {
                         const IconComp = ICON_MAP[spec.icon] || Info;
                         const value = prop[spec.field] || 0;
                         

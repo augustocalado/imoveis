@@ -254,7 +254,7 @@ function AdminDashboardContent() {
 
             // Painel não precisa das ~23 imagens nem da descrição completa de
             // cada imóvel: isso sozinho passava de 3 MB por carregamento.
-            let { data, error } = await build(`${PROPERTY_CARD_COLUMNS},is_featured,profiles!corretor_id(full_name)`);
+            let { data, error } = await build(`${PROPERTY_CARD_COLUMNS},is_featured,owner_name,profiles!corretor_id(full_name)`);
             if (isMissingColumnError(error)) {
                 ({ data } = await build('*, profiles!corretor_id(full_name)'));
             }
@@ -363,17 +363,17 @@ function AdminDashboardContent() {
     const filteredProperties = properties;
 
     const menuItems = [
-        { id: 'overview', label: 'Visão Geral', icon: LayoutDashboard },
-        { id: 'imoveis', label: 'Gestão de Imóveis', icon: Building2 },
-        { id: 'desabilitados', label: 'Imóveis Desabilitados', icon: Power, isLink: true, href: '/painel/imoveis/desabilitados' },
-        { id: 'blog', label: 'Blog e Conteúdo', icon: Newspaper, roles: ['admin'] },
-        { id: 'crm', label: 'CRM de Clientes', icon: Users },
+        { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
+        { id: 'imoveis', label: 'Imóveis', icon: Building2 },
+        { id: 'desabilitados', label: 'Imóveis desabilitados', icon: Power, isLink: true, href: '/painel/imoveis/desabilitados' },
+        { id: 'blog', label: 'Blog e conteúdo', icon: Newspaper, roles: ['admin'] },
+        { id: 'crm', label: 'CRM / Leads', icon: Users },
         { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
-        { id: 'agenda', label: 'Agenda de Visitas', icon: Calendar },
+        { id: 'agenda', label: 'Agenda de visitas', icon: Calendar },
         { id: 'documentos', label: 'Documentos', icon: FileText },
-        { id: 'parceiros', label: 'Nossos Parceiros', icon: Handshake },
+        { id: 'parceiros', label: 'Parceiros', icon: Handshake },
         { id: 'marketing', label: 'Marketing IA', icon: Zap },
-        { id: 'integracao', label: 'Integrações Portais', icon: Globe, roles: ['admin'] },
+        { id: 'integracao', label: 'Integrações de portais', icon: Globe, roles: ['admin'] },
         { id: 'config', label: 'Configurações', icon: Settings, roles: ['admin'] },
         { id: 'smart-leads', label: 'Leads IA (Chat)', icon: MessageSquare },
     ];
@@ -385,6 +385,13 @@ function AdminDashboardContent() {
     });
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+    // Trava o scroll do fundo enquanto o menu mobile está aberto
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        document.body.style.overflow = isSidebarOpen ? 'hidden' : '';
+        return () => { document.body.style.overflow = ''; };
+    }, [isSidebarOpen]);
 
     // Notification counts
     const newLeadsCount = leads.filter(l => l.status === 'Novo').length;
@@ -444,121 +451,172 @@ function AdminDashboardContent() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="h-12 w-12 text-[#1B263B] animate-spin" />
-                    <p className="text-[12px] font-black uppercase tracking-[0.3em] text-[#1B263B]/40">Carregando Seu Sistema</p>
+            <div className={clsx("min-h-screen flex items-center justify-center px-6", isDarkMode ? "bg-[#0b1120]" : "bg-[#f8fafc]")}>
+                <div className="flex flex-col items-center gap-4 text-center">
+                    <Loader2 className={clsx("h-12 w-12 animate-spin", isDarkMode ? "text-[#10b981]" : "text-[#1B263B]")} />
+                    <p className={clsx("text-[11px] sm:text-[12px] font-black uppercase tracking-[0.25em] sm:tracking-[0.3em]", isDarkMode ? "text-slate-400" : "text-[#1B263B]/40")}>Carregando Seu Sistema</p>
                 </div>
             </div>
         );
     }
 
+    const currentMenuLabel = dynamicMenuItems.find(i => i.id === currentTab)?.label
+        || (currentTab === 'perfil' ? 'Meu Perfil' : 'Painel');
+
     return (
         <div className={clsx(
-            "min-h-screen flex flex-col lg:flex-row relative transition-colors duration-500",
-            isDarkMode ? "bg-[#0b1120] text-slate-100 dark-theme" : "bg-[#f4f7fa] text-[#1B263B]"
+            "kf-admin min-h-screen flex flex-col lg:flex-row relative transition-colors duration-500 overflow-x-hidden",
+            isDarkMode ? "bg-[#0b1120] text-slate-100 dark-theme" : "bg-[#f6f8fb] text-slate-800"
         )}>
             {/* Mobile Sidebar Overlay */}
             {isSidebarOpen && (
                 <div
-                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[55] lg:hidden"
+                    className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[65] lg:hidden animate-in fade-in duration-200"
                     onClick={() => setIsSidebarOpen(false)}
                 />
             )}
 
             {/* Mobile Header */}
-            <header className="lg:hidden h-20 bg-[#1B263B] text-white flex items-center justify-between px-6 sticky top-0 z-[60] shadow-xl">
-                <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 bg-[#10b981] rounded-lg flex items-center justify-center">
+            <header className={clsx(
+                "lg:hidden h-16 flex items-center justify-between px-4 sticky top-0 z-[60] border-b backdrop-blur-xl",
+                isDarkMode ? "bg-[#0f172a]/95 border-slate-800 text-white" : "bg-white/90 border-slate-200/80 text-slate-800"
+            )}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="h-9 w-9 bg-gradient-to-br from-[#10b981] to-emerald-600 rounded-xl flex items-center justify-center shadow-sm shadow-emerald-500/20 shrink-0">
                         <Building2 className="h-5 w-5 text-white" />
                     </div>
-                    <span className="text-sm font-black tracking-tighter uppercase">Kátia e Flávio Admin</span>
+                    <div className="flex flex-col leading-none min-w-0">
+                        <span className={clsx("text-sm font-extrabold tracking-tight truncate", isDarkMode ? "text-white" : "text-[#1B263B]")}>KF Imóveis</span>
+                        <span className="text-[10px] font-semibold text-slate-400 tracking-wide mt-0.5 truncate">{currentMenuLabel}</span>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2">
-                    <button 
-                        onClick={() => setIsDarkMode(!isDarkMode)}
-                        className="p-3 bg-white/5 rounded-xl border border-white/10"
+                <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        onClick={() => { setCurrentTab('crm'); router.push('/painel?tab=crm', { scroll: false }); }}
+                        aria-label="Abrir CRM / Leads"
+                        className={clsx("relative h-10 w-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95", isDarkMode ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-200 text-slate-600")}
                     >
-                        {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                        <Bell className="h-[18px] w-[18px]" />
+                        {newLeadsCount > 0 && (
+                            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-red-500 border-2 border-white rounded-full flex items-center justify-center text-[9px] text-white font-bold">{newLeadsCount}</span>
+                        )}
+                    </button>
+                    <button
+                        onClick={() => setIsDarkMode(!isDarkMode)}
+                        aria-label={isDarkMode ? "Ativar modo claro" : "Ativar modo escuro"}
+                        className={clsx("h-10 w-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95", isDarkMode ? "bg-slate-800 border-slate-700 text-yellow-400" : "bg-white border-slate-200 text-slate-500")}
+                    >
+                        {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                     </button>
                     <button
                         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className="p-3 bg-white/5 rounded-xl border border-white/10"
+                        aria-label={isSidebarOpen ? "Fechar menu" : "Abrir menu"}
+                        aria-expanded={isSidebarOpen}
+                        className={clsx("h-10 w-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95", isDarkMode ? "bg-slate-800 border-slate-700 text-white" : "bg-[#1B263B] border-[#1B263B] text-white")}
                     >
-                        {isSidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                        {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                     </button>
                 </div>
             </header>
 
             {/* Sidebar */}
             <aside className={clsx(
-                "w-72 border-r fixed lg:sticky top-0 h-screen z-[70] flex flex-col transition-transform duration-500",
-                isDarkMode ? "bg-[#0b1120] text-slate-100 border-slate-800" : "bg-white text-slate-700 border-slate-100",
+                "w-[min(300px,86vw)] border-r fixed lg:sticky top-0 h-[100dvh] lg:h-screen z-[70] flex flex-col transition-transform duration-300 shadow-2xl lg:shadow-none",
+                isDarkMode ? "bg-[#0f172a] text-slate-100 border-slate-800" : "bg-white text-slate-700 border-slate-200/80",
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             )}>
-                <div className="p-8 pb-12 flex-1 overflow-y-auto custom-scrollbar">
-                    {/* Premium Profile Header */}
-                    <div className="mb-8 p-6 rounded-2xl bg-slate-50 border border-slate-100 relative overflow-hidden group">
-                        <div className="relative z-10 flex flex-col items-center text-center">
-                            <div className="h-20 w-20 rounded-full bg-[#1B263B] text-white mb-4 flex items-center justify-center text-3xl font-bold shadow-sm overflow-hidden">
-                                {currentUserProfile?.avatar_url ? (
-                                    <img src={currentUserProfile.avatar_url} className="w-full h-full object-cover" alt="" />
-                                ) : (
-                                    currentUserProfile?.full_name?.charAt(0) || 'U'
-                                )}
+                <div className="px-5 sm:px-6 pt-6 pb-4">
+                    <div className="flex items-center justify-between gap-3 mb-6">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="h-10 w-10 bg-gradient-to-br from-[#10b981] to-emerald-600 rounded-xl flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+                                <Building2 className="h-5 w-5 text-white" />
                             </div>
-                            <h4 className="text-sm font-bold text-[#1B263B] line-clamp-1">{currentUserProfile?.full_name || 'Usuário'}</h4>
-                            <span className="text-[10px] font-medium text-slate-500 uppercase tracking-widest mt-1">{currentUserProfile?.role || 'Acesso'}</span>
+                            <div className="flex flex-col leading-none min-w-0">
+                                <span className={clsx("text-base font-extrabold tracking-tight truncate", isDarkMode ? "text-white" : "text-[#1B263B]")}>KF Imóveis</span>
+                                <span className="text-[11px] font-medium text-slate-400 mt-1">Painel de gestão</span>
+                            </div>
                         </div>
+                        <button
+                            onClick={() => setIsSidebarOpen(false)}
+                            aria-label="Fechar menu"
+                            className={clsx("lg:hidden h-9 w-9 rounded-xl border flex items-center justify-center shrink-0", isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-500")}
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
                     </div>
 
-                    <Link href="/" className="flex items-center gap-3 mb-8 group px-4">
-                        <div className="h-8 w-8 bg-slate-100 rounded-lg flex items-center justify-center group-hover:bg-[#10b981]/10 transition-colors">
-                            <Building2 className="h-4 w-4 text-slate-500 group-hover:text-[#10b981]" />
+                    <div className={clsx(
+                        "flex items-center gap-3 p-3 rounded-2xl border",
+                        isDarkMode ? "bg-slate-800/60 border-slate-700" : "bg-slate-50 border-slate-100"
+                    )}>
+                        <div className={clsx("h-11 w-11 rounded-full bg-[#1B263B] text-white flex items-center justify-center text-sm font-bold overflow-hidden shrink-0 ring-2 shadow-sm", isDarkMode ? "ring-slate-700" : "ring-white")}>
+                            {currentUserProfile?.avatar_url ? (
+                                <img src={currentUserProfile.avatar_url} className="w-full h-full object-cover" alt="" />
+                            ) : (
+                                (currentUserProfile?.full_name?.charAt(0) || 'U').toUpperCase()
+                            )}
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-[#1B263B] transition-colors">Acessar Site Principal</span>
+                        <div className="min-w-0">
+                            <p className={clsx("text-sm font-semibold truncate", isDarkMode ? "text-white" : "text-slate-800")}>{currentUserProfile?.full_name || 'Usuário'}</p>
+                            <p className="text-[11px] font-medium text-slate-400 capitalize">{currentUserProfile?.role || 'Acesso'}</p>
                         </div>
-                    </Link>
+                    </div>
+                </div>
 
-                    <nav className="space-y-1">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 ml-4">Menu Principal</p>
-                        {dynamicMenuItems.map((item) => (
-                            (item as any).isLink ? (
+                <nav className="flex-1 overflow-y-auto custom-scrollbar px-3 sm:px-4 pb-4 space-y-1">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-2 px-3 mt-2">Menu</p>
+                    {dynamicMenuItems.map((item) => {
+                        const isActive = currentTab === item.id;
+                        if ((item as any).isLink) {
+                            return (
                                 <Link
                                     key={item.id}
                                     href={(item as any).href}
                                     onClick={() => setIsSidebarOpen(false)}
-                                    className="w-full flex items-center gap-4 p-3 rounded-xl transition-all duration-300 group hover:bg-amber-500/10 text-amber-600 font-bold"
+                                    className="w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group text-amber-600 hover:bg-amber-50 font-medium"
                                 >
-                                    <item.icon className="h-5 w-5 text-amber-500 group-hover:scale-110 transition-transform" />
-                                    <span className="text-sm font-bold">{item.label}</span>
+                                    <item.icon className="h-[18px] w-[18px] text-amber-500 shrink-0" />
+                                    <span className="text-[13px] truncate">{item.label}</span>
                                 </Link>
-                            ) : (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        setCurrentTab(item.id as Tab);
-                                        setIsSidebarOpen(false);
-                                        router.push(`/painel?tab=${item.id}`, { scroll: false });
-                                    }}
+                            );
+                        }
+                        return (
+                            <button
+                                key={item.id}
+                                onClick={() => {
+                                    setCurrentTab(item.id as Tab);
+                                    setIsSidebarOpen(false);
+                                    router.push(`/painel?tab=${item.id}`, { scroll: false });
+                                }}
+                                className={clsx(
+                                    "w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group relative",
+                                    isActive
+                                        ? (isDarkMode ? "bg-emerald-500/10 text-emerald-400 font-semibold" : "bg-emerald-50 text-emerald-700 font-semibold")
+                                        : (isDarkMode ? "text-slate-400 hover:bg-slate-800 hover:text-slate-200" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800")
+                                )}
+                            >
+                                <span className={clsx("absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-full transition-all", isActive ? "bg-emerald-500 opacity-100" : "opacity-0")} />
+                                <item.icon className={clsx("h-[18px] w-[18px] shrink-0", isActive ? "text-emerald-500" : "text-slate-400 group-hover:text-slate-600")} />
+                                <span className="text-[13px] truncate">{item.label}</span>
+                                {item.id === 'crm' && newLeadsCount > 0 && (
+                                    <span className="ml-auto min-w-[20px] h-5 px-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{newLeadsCount}</span>
+                                )}
+                                {item.id === 'smart-leads' && newChatLeadsCount > 0 && (
+                                    <span className="ml-auto min-w-[20px] h-5 px-1.5 bg-emerald-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{newChatLeadsCount}</span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </nav>
 
-                                    className={clsx(
-                                        "w-full flex items-center gap-4 p-3 rounded-xl transition-all duration-300 group",
-                                        currentTab === item.id
-                                            ? "bg-emerald-50 text-emerald-700 font-bold"
-                                            : "hover:bg-slate-50 text-slate-500 hover:text-slate-800"
-                                    )}
-                                >
-                                    <item.icon className={clsx("h-5 w-5", currentTab === item.id ? "text-emerald-600" : "text-slate-400 group-hover:text-slate-600")} />
-                                    <span className={clsx("text-sm", currentTab === item.id ? "font-bold" : "font-medium")}>{item.label}</span>
-                                </button>
-                            )
-                        ))}
-                    </nav>
-                </div>
-
-                <div className="mt-auto p-6 space-y-2 border-t border-slate-100">
+                <div className={clsx("p-3 sm:p-4 space-y-1 border-t pb-[max(0.75rem,env(safe-area-inset-bottom))]", isDarkMode ? "border-slate-800" : "border-slate-100")}>
+                    <Link
+                        href="/"
+                        className={clsx("w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group", isDarkMode ? "text-slate-400 hover:bg-slate-800 hover:text-white" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800")}
+                    >
+                        <Globe className="h-[18px] w-[18px]" />
+                        <span className="text-[13px] font-medium">Ver site</span>
+                    </Link>
                     <button
                         onClick={() => {
                             setCurrentTab('perfil');
@@ -566,199 +624,242 @@ function AdminDashboardContent() {
                             router.push(`/painel?tab=perfil`, { scroll: false });
                         }}
                         className={clsx(
-                            "w-full flex items-center gap-4 p-3 rounded-xl transition-all group",
-                            currentTab === 'perfil' ? "bg-slate-100 text-[#1B263B] font-bold" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                            "w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group",
+                            currentTab === 'perfil'
+                                ? (isDarkMode ? "bg-slate-800 text-white font-semibold" : "bg-slate-100 text-slate-800 font-semibold")
+                                : (isDarkMode ? "text-slate-400 hover:bg-slate-800 hover:text-white" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800")
                         )}
                     >
-                        <User className="h-5 w-5" />
-                        <span className="text-sm font-medium">Meu Perfil</span>
+                        <User className="h-[18px] w-[18px]" />
+                        <span className="text-[13px] font-medium">Meu perfil</span>
                     </button>
-
                     <button
-                        onClick={() => {
-                            handleSignOut();
-                            setIsSidebarOpen(false);
-                        }}
-                        className="w-full flex items-center gap-4 p-3 rounded-xl text-red-500 hover:bg-red-50 transition-all group"
+                        onClick={() => { handleSignOut(); setIsSidebarOpen(false); }}
+                        className="w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-500 hover:bg-red-50 transition-all group"
                     >
-                        <LogOut className="h-5 w-5 border-transparent" />
-                        <span className="text-sm font-medium">Encerrar Sessão</span>
+                        <LogOut className="h-[18px] w-[18px]" />
+                        <span className="text-[13px] font-medium">Sair</span>
                     </button>
                 </div>
             </aside>
 
             {/* Content Area */}
-            <main className="flex-1 flex flex-col min-h-[calc(100vh-80px)] lg:min-h-screen">
+            <main className="flex-1 flex flex-col min-w-0 min-h-[calc(100dvh-64px)] lg:min-h-screen">
                 {/* Header Desktop */}
                 <header className={clsx(
-                    "hidden lg:flex h-24 border-b items-center justify-between px-12 sticky top-0 z-40 transition-all",
-                    isDarkMode ? "bg-[#0b1120]/80 backdrop-blur-xl border-slate-800" : "bg-white border-slate-100"
+                    "hidden lg:flex h-[72px] border-b items-center justify-between px-8 sticky top-0 z-40 transition-all",
+                    isDarkMode ? "bg-[#0f172a]/90 backdrop-blur-xl border-slate-800" : "bg-white/90 backdrop-blur-xl border-slate-200/80"
                 )}>
-                    <div className="flex-1 max-w-xl">
-                        <AdminSearchBar />
+                    <div className="flex items-center gap-6 min-w-0">
+                        <div className="min-w-0">
+                            <p className={clsx("text-[11px] font-semibold uppercase tracking-[0.16em]", isDarkMode ? "text-slate-500" : "text-slate-400")}>Painel</p>
+                            <h1 className={clsx("text-lg font-bold tracking-tight truncate", isDarkMode ? "text-white" : "text-slate-800")}>{currentMenuLabel}</h1>
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-8">
-                        <div className="flex items-center gap-4">
-                            <button 
-                                onClick={() => setIsDarkMode(!isDarkMode)}
-                                className={clsx(
-                                    "h-12 w-12 rounded-2xl flex items-center justify-center transition-all group",
-                                    isDarkMode ? "bg-slate-800 text-yellow-400" : "bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
-                                )}
-                                title={isDarkMode ? "Modo Claro" : "Modo Escuro"}
-                            >
-                                {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                            </button>
-                            <button 
-                                onClick={() => setCurrentTab('crm')}
-                                className={clsx(
-                                    "h-12 w-12 rounded-2xl flex items-center justify-center relative transition-colors group",
-                                    isDarkMode ? "bg-slate-800 text-slate-300" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
-                                )}
-                            >
-                                <Bell className="h-5 w-5 group-hover:text-[#1B263B]" />
-                                {newLeadsCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 h-5 w-5 bg-red-500 border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-black animate-in zoom-in duration-300">
-                                        {newLeadsCount}
-                                    </span>
-                                )}
-                            </button>
-                            <button 
-                                onClick={() => setCurrentTab('smart-leads')}
-                                className={clsx(
-                                    "h-12 w-12 rounded-2xl flex items-center justify-center relative transition-colors group",
-                                    isDarkMode ? "bg-slate-800 text-slate-300" : "bg-slate-50 text-slate-400 hover:bg-slate-100"
-                                )}
-                            >
-                                <MessageSquare className="h-5 w-5 group-hover:text-[#1B263B]" />
-                                {newChatLeadsCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 h-5 w-5 bg-[#10b981] border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-black animate-in zoom-in duration-300">
-                                        {newChatLeadsCount}
-                                    </span>
-                                )}
-                            </button>
+                    <div className="flex items-center gap-3">
+                        <div className="w-[340px]">
+                            <AdminSearchBar />
                         </div>
-                        <div className="h-8 w-px bg-slate-100" />
-                        <div className="flex items-center gap-4 cursor-pointer group p-2 hover:bg-slate-50 rounded-2xl transition-all">
-                            <div className="flex flex-col text-right">
-                                <span className="text-sm font-black uppercase tracking-tight text-[#1B263B] group-hover:text-[#10b981] transition-colors">{currentUserProfile?.full_name || 'Usuário'}</span>
-                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{currentUserProfile?.role || 'Acesso'} Master</span>
-                            </div>
-                            <div className="h-12 w-12 rounded-2xl bg-[#1B263B] text-white flex items-center justify-center font-black group-hover:scale-110 group-hover:bg-[#10b981] transition-all shadow-xl shadow-[#1B263B]/10 overflow-hidden">
+                        <div className={clsx("h-8 w-px mx-1", isDarkMode ? "bg-slate-800" : "bg-slate-200")} />
+                        <button
+                            onClick={() => setIsDarkMode(!isDarkMode)}
+                            className={clsx(
+                                "h-10 w-10 rounded-xl flex items-center justify-center transition-all border",
+                                isDarkMode ? "bg-slate-800 border-slate-700 text-yellow-400 hover:bg-slate-700" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                            )}
+                            title={isDarkMode ? "Modo claro" : "Modo escuro"}
+                        >
+                            {isDarkMode ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+                        </button>
+                        <button
+                            onClick={() => setCurrentTab('crm')}
+                            className={clsx(
+                                "h-10 w-10 rounded-xl flex items-center justify-center relative transition-colors border",
+                                isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                            )}
+                            title="Leads CRM"
+                        >
+                            <Bell className="h-[18px] w-[18px]" />
+                            {newLeadsCount > 0 && (
+                                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-red-500 border-2 border-white rounded-full flex items-center justify-center text-[9px] text-white font-bold">
+                                    {newLeadsCount}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            onClick={() => setCurrentTab('smart-leads')}
+                            className={clsx(
+                                "h-10 w-10 rounded-xl flex items-center justify-center relative transition-colors border",
+                                isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                            )}
+                            title="Leads IA"
+                        >
+                            <MessageSquare className="h-[18px] w-[18px]" />
+                            {newChatLeadsCount > 0 && (
+                                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-emerald-500 border-2 border-white rounded-full flex items-center justify-center text-[9px] text-white font-bold">
+                                    {newChatLeadsCount}
+                                </span>
+                            )}
+                        </button>
+                        <div className={clsx("h-8 w-px mx-1", isDarkMode ? "bg-slate-800" : "bg-slate-200")} />
+                        <button
+                            onClick={() => { setCurrentTab('perfil'); router.push('/painel?tab=perfil', { scroll: false }); }}
+                            className={clsx("flex items-center gap-3 pl-1 pr-2 py-1 rounded-xl transition-all", isDarkMode ? "hover:bg-slate-800" : "hover:bg-slate-50")}
+                        >
+                            <div className="h-9 w-9 rounded-full bg-[#1B263B] text-white flex items-center justify-center text-sm font-bold overflow-hidden ring-2 ring-slate-100">
                                 {currentUserProfile?.avatar_url ? (
                                     <img src={currentUserProfile.avatar_url} className="w-full h-full object-cover" alt="" />
                                 ) : (
-                                    currentUserProfile?.full_name?.charAt(0) || 'U'
+                                    (currentUserProfile?.full_name?.charAt(0) || 'U').toUpperCase()
                                 )}
                             </div>
-                        </div>
+                            <div className="flex flex-col text-left leading-tight">
+                                <span className={clsx("text-sm font-semibold max-w-[160px] truncate", isDarkMode ? "text-white" : "text-slate-800")}>{currentUserProfile?.full_name || 'Usuário'}</span>
+                                <span className="text-[11px] text-slate-400 capitalize">{currentUserProfile?.role || 'Acesso'}</span>
+                            </div>
+                            <ChevronDown className="h-4 w-4 text-slate-400 ml-1" />
+                        </button>
                     </div>
                 </header>
 
-                <div className="p-8 md:p-12 space-y-8">
+                <div className="p-3.5 sm:p-5 md:p-8 space-y-5 sm:space-y-6">
 
                     {currentTab === 'overview' && (
-                        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                             {/* Welcome */}
-                            <div>
-                                <h2 className="text-3xl font-black tracking-tighter uppercase text-[#1B263B]">
-                                    Olá, {currentUserProfile?.full_name?.split(' ')[0] || 'Admin'}
-                                </h2>
-                                <p className="text-[13px] font-bold text-slate-400 uppercase tracking-[0.3em] mt-1">
-                                    {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                                </p>
+                            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                                <div>
+                                    <p className={clsx("text-sm font-medium mb-1", isDarkMode ? "text-slate-400" : "text-slate-500")}>Bem-vindo de volta,</p>
+                                    <h2 className={clsx("text-2xl md:text-3xl font-bold tracking-tight", isDarkMode ? "text-white" : "text-slate-900")}>
+                                        {currentUserProfile?.full_name?.split(' ')[0] || 'Admin'} <span className="inline-block">👋</span>
+                                    </h2>
+                                    <p className="text-sm text-slate-400 mt-1 capitalize">
+                                        {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <Link href="/painel/imoveis/novo" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10b981] hover:bg-emerald-600 text-white px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold shadow-sm shadow-emerald-500/20 transition-all active:scale-[0.98]">
+                                        <Plus className="h-4 w-4" /> Novo imóvel
+                                    </Link>
+                                </div>
                             </div>
 
                             {/* KPI Grid */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
                                 {[
-                                    { label: 'Receita Mensal', value: `R$ ${stats.monthlyRevenue.toLocaleString('pt-BR')}`, sub: 'Total recebido', icon: DollarSign },
-                                    { label: 'Total de Leads', value: stats.totalLeads.toString(), sub: 'Cadastrados no sistema', icon: UserPlus },
-                                    { label: 'Imóveis Ativos', value: stats.totalProperties.toString(), sub: 'Publicados no site', icon: Building2 },
-                                    { label: 'Taxa de Ocupação', value: `${stats.occupancyRate}%`, sub: 'Imóveis disponíveis', icon: TrendingUp },
+                                    { label: 'Receita mensal', value: `R$ ${stats.monthlyRevenue.toLocaleString('pt-BR')}`, sub: 'Total recebido', icon: DollarSign, iconBg: 'bg-emerald-50 text-emerald-600', iconBgDark: 'bg-emerald-500/10 text-emerald-400' },
+                                    { label: 'Total de leads', value: stats.totalLeads.toString(), sub: 'Cadastrados no sistema', icon: UserPlus, iconBg: 'bg-blue-50 text-blue-600', iconBgDark: 'bg-blue-500/10 text-blue-400' },
+                                    { label: 'Imóveis ativos', value: stats.totalProperties.toString(), sub: 'Publicados no site', icon: Building2, iconBg: 'bg-violet-50 text-violet-600', iconBgDark: 'bg-violet-500/10 text-violet-400' },
+                                    { label: 'Taxa de ocupação', value: `${stats.occupancyRate}%`, sub: 'Imóveis disponíveis', icon: TrendingUp, iconBg: 'bg-amber-50 text-amber-600', iconBgDark: 'bg-amber-500/10 text-amber-400' },
                                 ].map((stat, i) => (
-                                    <div key={i} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all group overflow-hidden relative">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center group-hover:bg-emerald-50 transition-colors">
-                                                <stat.icon className="h-5 w-5 text-slate-400 group-hover:text-emerald-500" />
+                                    <div key={i} className={clsx(
+                                        "p-4 sm:p-6 rounded-2xl border shadow-sm hover:shadow-md transition-all min-w-0",
+                                        isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200/80"
+                                    )}>
+                                        <div className="flex items-start justify-between gap-3 mb-4 sm:mb-5">
+                                            <div className={clsx("h-10 w-10 sm:h-11 sm:w-11 rounded-xl flex items-center justify-center shrink-0", isDarkMode ? stat.iconBgDark : stat.iconBg)}>
+                                                <stat.icon className="h-5 w-5" />
                                             </div>
-                                            <p className="text-sm font-medium text-slate-500">{stat.label}</p>
+                                            <span className={clsx("text-[11px] font-medium px-2.5 py-1 rounded-full", isDarkMode ? "bg-slate-800 text-slate-400" : "bg-slate-50 text-slate-500")}>Geral</span>
                                         </div>
-                                        <h4 className="text-2xl font-bold tracking-tight text-slate-800 mb-2">{stat.value}</h4>
-                                        <p className="text-xs font-medium text-slate-400 flex items-center gap-1">
-                                            <span>{stat.sub}</span>
-                                        </p>
+                                        <p className={clsx("text-xs sm:text-sm font-medium mb-1", isDarkMode ? "text-slate-400" : "text-slate-500")}>{stat.label}</p>
+                                        <h4 className={clsx("text-2xl sm:text-3xl font-bold tracking-tight mb-1.5 break-words", isDarkMode ? "text-white" : "text-slate-900")}>{stat.value}</h4>
+                                        <p className="text-[11px] sm:text-xs text-slate-400">{stat.sub}</p>
                                     </div>
                                 ))}
                             </div>
-
                             {/* Bottom Grid: Agenda + Activities */}
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                                {/* Agenda de Visitas Card */}
-                                {visits.filter(v => {
-                                    const today = new Date().toISOString().split('T')[0];
-                                    return v.status === 'agendado' && v.visit_date === today;
-                                }).length > 0 && (
-                                    <div className="bg-[#1B263B] p-10 rounded-[50px] shadow-2xl relative overflow-hidden group min-h-[400px]">
-                                        <div className="absolute top-0 right-0 w-64 h-64 bg-[#10b981]/10 blur-[80px] group-hover:bg-[#10b981]/20 transition-all duration-1000" />
-                                        <div className="relative z-10 space-y-8">
-                                            <div className="flex items-center justify-between">
-                                                <h3 className="text-xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
-                                                    <Calendar className="h-5 w-5 text-[#10b981]" /> Agenda de Hoje
-                                                </h3>
-                                                <span className="bg-[#10b981] text-white text-[9px] font-black px-3 py-1 rounded-lg uppercase">{visits.filter(v => {
-                                                        const today = new Date().toISOString().split('T')[0];
-                                                        return v.status === 'agendado' && v.visit_date === today;
-                                                    }).length} Visitas</span>
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
+                                {/* Agenda de Visitas */}
+                                <div className={clsx("rounded-2xl border shadow-sm overflow-hidden", isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200/80")}>
+                                    <div className={clsx("px-4 sm:px-6 py-4 sm:py-5 border-b flex items-center justify-between gap-3", isDarkMode ? "border-slate-800" : "border-slate-100")}>
+                                        <div className="flex items-center gap-3">
+                                            <div className={clsx("h-10 w-10 rounded-xl flex items-center justify-center", isDarkMode ? "bg-emerald-500/10 text-emerald-400" : "bg-emerald-50 text-emerald-600")}>
+                                                <Calendar className="h-5 w-5" />
                                             </div>
-                                            <div className="space-y-4">
-                                                {visits.filter(v => {
-                                                    const today = new Date().toISOString().split('T')[0];
-                                                    return v.status === 'agendado' && v.visit_date === today;
-                                                }).slice(0, 3).map((v, i) => (
-                                                    <div key={i} onClick={() => setCurrentTab('agenda')} className="bg-white/5 backdrop-blur-md p-6 rounded-3xl border border-white/10 hover:bg-white/10 transition-all cursor-pointer">
-                                                        <div className="flex justify-between items-start mb-2">
-                                                            <p className="text-sm font-black text-white uppercase tracking-tight">{v.client_name}</p>
-                                                            <span className="text-[10px] font-black text-[#10b981]">{v.visit_time.slice(0, 5)}h</span>
+                                            <div>
+                                                <h3 className={clsx("text-base font-semibold", isDarkMode ? "text-white" : "text-slate-900")}>Agenda de hoje</h3>
+                                                <p className="text-xs text-slate-400">Visitas agendadas para o dia</p>
+                                            </div>
+                                        </div>
+                                        <span className={clsx("text-xs font-semibold px-2.5 py-1 rounded-full", isDarkMode ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-600")}>
+                                            {visits.filter(v => { const today = new Date().toISOString().split('T')[0]; return v.status === 'agendado' && v.visit_date === today; }).length}
+                                        </span>
+                                    </div>
+                                    <div className="p-4">
+                                        {(() => {
+                                            const today = new Date().toISOString().split('T')[0];
+                                            const todays = visits.filter(v => v.status === 'agendado' && v.visit_date === today).slice(0, 4);
+                                            if (todays.length === 0) {
+                                                return (
+                                                    <div className="py-10 text-center">
+                                                        <div className={clsx("h-12 w-12 rounded-2xl flex items-center justify-center mx-auto mb-3", isDarkMode ? "bg-slate-800 text-slate-500" : "bg-slate-50 text-slate-300")}>
+                                                            <Calendar className="h-6 w-6" />
                                                         </div>
-                                                        <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest leading-relaxed">
-                                                            {v.property_ids?.length || 0} Imóveis selecionados
-                                                        </p>
+                                                        <p className={clsx("text-sm font-medium", isDarkMode ? "text-slate-300" : "text-slate-700")}>Nenhuma visita hoje</p>
+                                                        <p className="text-xs text-slate-400 mt-1">Quando houver visitas agendadas, elas aparecem aqui.</p>
+                                                    </div>
+                                                );
+                                            }
+                                            return (
+                                                <div className="space-y-3">
+                                                    {todays.map((v, i) => (
+                                                        <div key={i} onClick={() => setCurrentTab('agenda')} className={clsx("p-4 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-4", isDarkMode ? "bg-slate-800/50 border-slate-700 hover:bg-slate-800" : "bg-slate-50/70 border-slate-100 hover:bg-slate-50 hover:border-slate-200")}>
+                                                            <div className="min-w-0">
+                                                                <p className={clsx("text-sm font-semibold truncate", isDarkMode ? "text-white" : "text-slate-800")}>{v.client_name}</p>
+                                                                <p className="text-xs text-slate-400 mt-0.5">{v.property_ids?.length || 0} imóvel(is) selecionado(s)</p>
+                                                            </div>
+                                                            <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg shrink-0">{String(v.visit_time).slice(0,5)}h</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            );
+                                        })()}
+                                        <button onClick={() => setCurrentTab('agenda')} className={clsx("w-full mt-4 py-2.5 rounded-xl text-sm font-medium border transition-colors", isDarkMode ? "border-slate-700 text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-600 hover:bg-slate-50")}>
+                                            Ver agenda completa
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Atividades Recentes */}
+                                <div className={clsx("rounded-2xl border shadow-sm overflow-hidden", isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200/80")}>
+                                    <div className={clsx("px-4 sm:px-6 py-4 sm:py-5 border-b flex items-center justify-between gap-3", isDarkMode ? "border-slate-800" : "border-slate-100")}>
+                                        <div className="flex items-center gap-3">
+                                            <div className={clsx("h-10 w-10 rounded-xl flex items-center justify-center", isDarkMode ? "bg-blue-500/10 text-blue-400" : "bg-blue-50 text-blue-600")}>
+                                                <BarChart3 className="h-5 w-5" />
+                                            </div>
+                                            <div>
+                                                <h3 className={clsx("text-base font-semibold", isDarkMode ? "text-white" : "text-slate-900")}>Atividades recentes</h3>
+                                                <p className="text-xs text-slate-400">Últimas movimentações do CRM</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="p-4">
+                                        {activities.length > 0 ? (
+                                            <div className="space-y-2">
+                                                {activities.map((activity, i) => (
+                                                    <div key={i} onClick={() => setCurrentTab('crm')} className={clsx("flex items-center gap-4 p-3 rounded-xl cursor-pointer transition-all", isDarkMode ? "hover:bg-slate-800" : "hover:bg-slate-50")}>
+                                                        <div className={clsx("h-10 w-10 min-w-[40px] rounded-xl flex items-center justify-center border", isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-white border-slate-200 text-slate-500")}>
+                                                            <activity.icon className="h-4 w-4" />
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="flex items-center justify-between gap-3">
+                                                                <span className={clsx("text-sm font-medium truncate", isDarkMode ? "text-slate-100" : "text-slate-800")}>{activity.msg}</span>
+                                                                <span className="text-[11px] text-slate-400 shrink-0">{activity.time}</span>
+                                                            </div>
+                                                            <p className="text-xs text-slate-400 mt-0.5">{activity.type}</p>
+                                                        </div>
                                                     </div>
                                                 ))}
                                             </div>
-                                            <button 
-                                                onClick={() => setCurrentTab('agenda')}
-                                                className="w-full py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/10 transition-all"
-                                            >
-                                                Ver Agenda Completa
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Atividades Recentes */}
-                                <div className="bg-white p-10 rounded-[50px] border border-slate-100 shadow-sm space-y-8">
-                                    <h3 className="text-xl font-black tracking-tighter uppercase flex items-center gap-3">
-                                        <BarChart3 className="h-5 w-5 text-[#10b981]" /> Atividades Recentes
-                                    </h3>
-                                    <div className="space-y-6">
-                                        {activities.length > 0 ? activities.map((activity, i) => (
-                                            <div key={i} onClick={() => setCurrentTab('crm')} className="flex gap-5 group cursor-pointer hover:bg-slate-50 p-2 rounded-2xl transition-all">
-                                                <div className="h-10 w-10 min-w-[40px] rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 group-hover:border-[#10b981] group-hover:text-[#10b981] transition-all shadow-sm">
-                                                    <activity.icon className="h-4 w-4" />
+                                        ) : (
+                                            <div className="py-10 text-center">
+                                                <div className={clsx("h-12 w-12 rounded-2xl flex items-center justify-center mx-auto mb-3", isDarkMode ? "bg-slate-800 text-slate-500" : "bg-slate-50 text-slate-300")}>
+                                                    <BarChart3 className="h-6 w-6" />
                                                 </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-[12px] font-black uppercase tracking-widest text-[#1B263B] group-hover:text-[#10b981] transition-colors">{activity.type}</span>
-                                                    <p className="text-sm font-bold text-slate-500 line-clamp-1 group-hover:text-slate-700">{activity.msg}</p>
-                                                    <span className="text-[11px] font-bold text-slate-300 italic">{activity.time}</span>
-                                                </div>
-                                            </div>
-                                        )) : (
-                                            <div className="text-center py-12">
-                                                <BarChart3 className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-                                                <p className="text-sm font-bold text-slate-300">Nenhuma atividade recente</p>
+                                                <p className={clsx("text-sm font-medium", isDarkMode ? "text-slate-300" : "text-slate-700")}>Nenhuma atividade recente</p>
+                                                <p className="text-xs text-slate-400 mt-1">As interações dos leads aparecerão aqui.</p>
                                             </div>
                                         )}
                                     </div>
@@ -768,136 +869,146 @@ function AdminDashboardContent() {
                     )}
 
                     {currentTab === 'imoveis' && (
-                        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-                            {/* Header do Tab de Imóveis */}
-                            <div className="flex flex-col sm:flex-row justify-end items-center gap-3 pb-6 border-b border-slate-100 mb-8">
-                                <Link href="/painel/imoveis/desabilitados" className="w-full sm:w-auto">
-                                    <button className="w-full bg-amber-500/10 text-amber-600 border border-amber-500/30 px-6 py-4 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-white hover:scale-105 transition-all flex items-center justify-center gap-2">
-                                        <Power className="h-4 w-4" /> Imóveis Desabilitados
-                                    </button>
-                                </Link>
-                                <Link href="/painel/imoveis/novo" className="w-full sm:w-auto">
-                                    <button className="w-full bg-[#1B263B] text-white px-8 py-4 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-[#1B263B]/20 hover:bg-[#10b981] hover:scale-105 transition-all flex items-center justify-center gap-3">
-                                        <Plus className="h-4 w-4" /> Cadastrar Imóvel
-                                    </button>
-                                </Link>
-                            </div>
-
-                            {/* Novo Sistema de Busca e Filtros de Imóveis */}
-                            <div className="mb-10">
-                                <div className="bg-white p-6 rounded-[36px] border border-slate-100 shadow-sm space-y-4">
-                                    <div className="flex items-center justify-between px-2">
-                                        <div className="flex items-center gap-2.5">
-                                            <span className="h-2.5 w-2.5 rounded-full bg-[#10b981] animate-pulse" />
-                                            <span className="text-[11px] font-black uppercase tracking-widest text-[#1B263B]">
-                                                Filtro Rápido e Avançado de Imóveis
-                                            </span>
-                                        </div>
-                                        <span className="text-xs font-bold text-slate-400">
-                                            {properties.length} imóveis encontrados
-                                        </span>
-                                    </div>
-                                    <GlobalSearch 
-                                        theme="light" 
-                                        variant="bar" 
-                                        onFilterChange={(newFilters) => {
-                                            setAdminFilters(newFilters);
-                                            fetchProperties(searchTerm, newFilters);
-                                        }}
-                                        onResetFilters={() => {
-                                            setAdminFilters({});
-                                            fetchProperties(searchTerm, {});
-                                        }}
-                                    />
+                        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                                <div>
+                                    <p className={clsx("text-sm font-medium mb-1", isDarkMode ? "text-slate-400" : "text-slate-500")}>Catálogo</p>
+                                    <h2 className={clsx("text-2xl font-bold tracking-tight", isDarkMode ? "text-white" : "text-slate-900")}>Gestão de imóveis</h2>
+                                    <p className="text-sm text-slate-400 mt-1">{properties.length} imóvel(is) encontrado(s)</p>
+                                </div>
+                                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3">
+                                    <Link href="/painel/imoveis/desabilitados" className="w-full sm:w-auto">
+                                        <button className={clsx("w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98]", isDarkMode ? "border-slate-700 text-slate-200 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-50 bg-white")}>
+                                            <Power className="h-4 w-4 text-amber-500 shrink-0" /> Desabilitados
+                                        </button>
+                                    </Link>
+                                    <Link href="/painel/imoveis/novo" className="w-full sm:w-auto">
+                                        <button className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10b981] hover:bg-emerald-600 text-white px-3 sm:px-5 py-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm shadow-emerald-500/20 transition-all active:scale-[0.98]">
+                                            <Plus className="h-4 w-4 shrink-0" /> Cadastrar imóvel
+                                        </button>
+                                    </Link>
                                 </div>
                             </div>
 
-                            {/* Property Grid (Boxes) */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                            <div className={clsx("p-3 sm:p-4 md:p-5 rounded-2xl border shadow-sm", isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200/80")}>
+                                <div className="flex items-center justify-between mb-4 px-1 gap-3">
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <Filter className="h-4 w-4 text-slate-400" />
+                                        <span className={clsx("text-sm font-semibold", isDarkMode ? "text-slate-200" : "text-slate-700")}>Filtros</span>
+                                    </div>
+                                    <span className="text-[11px] sm:text-xs text-slate-400 truncate">Use os filtros para refinar a lista</span>
+                                </div>
+                                <GlobalSearch
+                                    theme="light"
+                                    variant="bar"
+                                    onFilterChange={(newFilters) => {
+                                        setAdminFilters(newFilters);
+                                        fetchProperties(searchTerm, newFilters);
+                                    }}
+                                    onResetFilters={() => {
+                                        setAdminFilters({});
+                                        fetchProperties(searchTerm, {});
+                                    }}
+                                />
+                            </div>
+
+                            {/* Property Grid */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
                                 {filteredProperties.length > 0 ? filteredProperties.map((item, i) => (
-                                    <div key={i} className="bg-white rounded-[40px] overflow-hidden group border border-slate-100 shadow-sm hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 flex flex-col">
-                                        <div className="h-56 overflow-hidden relative">
-                                            <img src={item.images?.[0] || 'https://images.unsplash.com/photo-1560518883-ce09059eeffa'} className="w-full h-full object-cover group-hover:scale-110 transition-all duration-1000" alt="" />
-                                            <div className="absolute top-4 left-4 flex flex-col gap-2">
-                                                <span className="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl font-black text-[10px] uppercase tracking-widest text-[#1B263B] shadow-sm border border-white/20">Ref: {item.reference_id}</span>
+                                    <div key={i} className={clsx(
+                                        "rounded-2xl overflow-hidden group border shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col",
+                                        isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200/80"
+                                    )}>
+                                        <div className="h-44 sm:h-48 overflow-hidden relative bg-slate-100">
+                                            <img src={item.images?.[0] || 'https://images.unsplash.com/photo-1560518883-ce09059eeffa'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="" />
+                                            <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+                                                <span className="bg-white/95 backdrop-blur px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wide text-slate-700 shadow-sm">Ref: {item.reference_id}</span>
                                                 <span className={clsx(
-                                                    "px-3 py-1.5 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-sm border border-white/20",
-                                                    item.status === 'disponivel' ? "bg-emerald-500 text-white" : "bg-slate-500 text-white"
-                                                )}>{item.status}</span>
-                                            </div>
-                                            <div className="absolute bottom-4 right-4 flex gap-2">
-                                                {/* Removed action buttons from here to place them outside */}
+                                                    "px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wide shadow-sm capitalize",
+                                                    (item.status || '').toLowerCase().includes('dispon') ? "bg-emerald-500 text-white" : "bg-slate-700 text-white"
+                                                )}>{item.status || '—'}</span>
                                             </div>
                                         </div>
-                                        <div className="p-6 flex-1 flex flex-col">
-                                            <div className="flex-1 space-y-3">
-                                                <div className="flex items-center gap-1 text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">
-                                                    <MapPin className="h-3 w-3 text-[#10b981]" /> {item.neighborhood}
+                                        <div className="p-4 sm:p-5 flex-1 flex flex-col">
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mb-2">
+                                                    <MapPin className="h-3.5 w-3.5 text-emerald-500" />
+                                                    <span className="truncate">{item.neighborhood || 'Bairro não informado'}</span>
                                                 </div>
-                                                <h4 className="text-lg font-black text-[#1B263B] leading-tight group-hover:text-[#10b981] transition-colors">{item.title}</h4>
-                                                <p className="text-2xl font-black text-[#1B263B] tracking-tighter">
-                                                    {item.price?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                                <h4 className={clsx("text-[15px] font-semibold leading-snug line-clamp-2 mb-3", isDarkMode ? "text-white" : "text-slate-800")}>{item.title}</h4>
+                                                <p className={clsx("text-xl font-bold tracking-tight mb-4", isDarkMode ? "text-emerald-400" : "text-slate-900")}>
+                                                    {item.price ? item.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Sob consulta'}
                                                 </p>
-                                                           <div className="pt-6 mt-6 border-t border-slate-50 grid grid-cols-2 gap-2">
-                                                <div className="flex flex-col items-center gap-1 bg-slate-50/50 p-2 rounded-2xl">
-                                                    <Bed className="h-4 w-4 text-slate-300" />
-                                                    <span className="text-[10px] font-black text-[#1B263B]">{item.rooms} Dorm</span>
-                                                </div>
-                                                <div className="flex flex-col items-center gap-1 bg-slate-50/50 p-2 rounded-2xl">
-                                                    <BedDouble className="h-4 w-4 text-slate-300" />
-                                                    <span className="text-[10px] font-black text-[#1B263B]">{item.suites} Suíte</span>
-                                                </div>
-                                                <div className="flex flex-col items-center gap-1 bg-slate-50/50 p-2 rounded-2xl">
-                                                    <Bath className="h-4 w-4 text-slate-300" />
-                                                    <span className="text-[10px] font-black text-[#1B263B]">{item.bathrooms} WC</span>
-                                                </div>
-                                                <div className="flex flex-col items-center gap-1 bg-slate-50/50 p-2 rounded-2xl">
-                                                    <Maximize2 className="h-4 w-4 text-slate-300" />
-                                                    <span className="text-[10px] font-black text-[#1B263B]">{item.area}m²</span>
+                                                <div className={clsx("grid grid-cols-5 gap-1 sm:gap-2 py-3 border-y", isDarkMode ? "border-slate-800" : "border-slate-100")}>
+                                                    <div className="text-center">
+                                                        <Bed className="h-4 w-4 text-slate-400 mx-auto mb-1" />
+                                                        <span className={clsx("text-[11px] font-semibold", isDarkMode ? "text-slate-300" : "text-slate-700")}>{item.rooms ?? 0}</span>
+                                                        <p className="text-[10px] text-slate-400">Dorm.</p>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <BedDouble className="h-4 w-4 text-slate-400 mx-auto mb-1" />
+                                                        <span className={clsx("text-[11px] font-semibold", isDarkMode ? "text-slate-300" : "text-slate-700")}>{item.suites ?? 0}</span>
+                                                        <p className="text-[10px] text-slate-400">Suíte</p>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <Bath className="h-4 w-4 text-slate-400 mx-auto mb-1" />
+                                                        <span className={clsx("text-[11px] font-semibold", isDarkMode ? "text-slate-300" : "text-slate-700")}>{item.bathrooms ?? 0}</span>
+                                                        <p className="text-[10px] text-slate-400">WC</p>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <Car className="h-4 w-4 text-slate-400 mx-auto mb-1" />
+                                                        <span className={clsx("text-[11px] font-semibold", isDarkMode ? "text-slate-300" : "text-slate-700")}>{item.parking_spaces ?? 0}</span>
+                                                        <p className="text-[10px] text-slate-400">Vagas</p>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <Maximize2 className="h-4 w-4 text-slate-400 mx-auto mb-1" />
+                                                        <span className={clsx("text-[11px] font-semibold", isDarkMode ? "text-slate-300" : "text-slate-700")}>{item.area ?? 0}</span>
+                                                        <p className="text-[10px] text-slate-400">m²</p>
+                                                    </div>
                                                 </div>
                                             </div>
-                               </div>
-                                            <div className="pt-4 mt-4 border-t border-slate-50 flex items-center gap-2">
-                                                <div className="flex gap-2">
-                                                    <button
-                                                        onClick={() => setSelectedProperty(item)}
-                                                        className="h-10 w-10 rounded-xl bg-slate-50 text-[#1B263B] hover:bg-[#10b981] hover:text-white transition-all flex items-center justify-center border border-slate-100"
-                                                        title="Visualizar"
-                                                    >
-                                                        <Search className="h-4 w-4" />
+                                            <div className="pt-4 flex items-center gap-2">
+                                                <button
+                                                    onClick={() => setSelectedProperty(item)}
+                                                    className={clsx("h-10 w-10 sm:h-9 sm:w-9 shrink-0 rounded-lg flex items-center justify-center border transition-colors", isDarkMode ? "border-slate-700 text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800")}
+                                                    title="Visualizar"
+                                                >
+                                                    <Search className="h-4 w-4" />
+                                                </button>
+                                                <Link href={`/painel/imoveis/editar/${item.id}`}>
+                                                    <button className={clsx("h-10 w-10 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center border transition-colors", isDarkMode ? "border-slate-700 text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800")} title="Editar">
+                                                        <Edit2 className="h-4 w-4" />
                                                     </button>
-                                                    <Link href={`/painel/imoveis/editar/${item.id}`}>
-                                                        <button className="h-10 w-10 rounded-xl bg-slate-50 text-[#1B263B] hover:bg-[#10b981] hover:text-white transition-all flex items-center justify-center border border-slate-100" title="Editar">
-                                                            <Edit2 className="h-4 w-4" />
-                                                        </button>
-                                                    </Link>
-                                                    <button
-                                                        onClick={() => handleDeleteProperty(item.id)}
-                                                        disabled={isDeleting === item.id}
-                                                        className="h-10 w-10 rounded-xl bg-slate-50 text-[#1B263B] hover:bg-red-500 hover:text-white transition-all flex items-center justify-center border border-slate-100 disabled:opacity-50"
-                                                        title="Excluir"
-                                                    >
-                                                        {isDeleting === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                                                    </button>
-                                                </div>
+                                                </Link>
+                                                <button
+                                                    onClick={() => handleDeleteProperty(item.id)}
+                                                    disabled={isDeleting === item.id}
+                                                    className={clsx("h-10 w-10 sm:h-9 sm:w-9 shrink-0 rounded-lg flex items-center justify-center border transition-colors disabled:opacity-50", isDarkMode ? "border-slate-700 text-slate-300 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30" : "border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200")}
+                                                    title="Excluir"
+                                                >
+                                                    {isDeleting === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                                                </button>
                                                 <button
                                                     onClick={() => {
                                                         const url = `${window.location.origin}/imovel/${item.slug}`;
                                                         const message = `Confira este imóvel: ${item.title} - ${url}`;
                                                         window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
                                                     }}
-                                                    className="flex-1 flex items-center justify-center gap-2 bg-[#F2FBF9] text-[#10b981] h-10 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-[#10b981] hover:text-white transition-all border border-[#10b981]/10 group/share"
+                                                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 h-10 sm:h-9 rounded-lg text-xs font-semibold hover:bg-emerald-100 transition-colors border border-emerald-100"
                                                 >
-                                                    <MessageSquare className="h-3.5 w-3.5 fill-current" /> Compartilhar
+                                                    <Share2 className="h-3.5 w-3.5" /> Compartilhar
                                                 </button>
                                             </div>
                                         </div>
                                     </div>
                                 )) : (
-                                    <div className="col-span-full py-20 text-center bg-white rounded-[50px] border border-dashed border-slate-100">
-                                        <Building2 className="h-16 w-16 text-slate-100 mx-auto mb-6" />
-                                        <p className="text-sm font-black text-slate-300 uppercase tracking-widest">Nenhum imóvel encontrado</p>
-                                        <button onClick={() => setSearchTerm('')} className="mt-4 text-[#10b981] font-black text-[10px] uppercase tracking-widest">Limpar busca</button>
+                                    <div className={clsx("col-span-full py-16 text-center rounded-2xl border border-dashed", isDarkMode ? "bg-slate-900/40 border-slate-700" : "bg-white border-slate-200")}>
+                                        <div className={clsx("h-14 w-14 rounded-2xl flex items-center justify-center mx-auto mb-4", isDarkMode ? "bg-slate-800 text-slate-500" : "bg-slate-50 text-slate-300")}>
+                                            <Building2 className="h-7 w-7" />
+                                        </div>
+                                        <p className={clsx("text-sm font-semibold", isDarkMode ? "text-slate-200" : "text-slate-800")}>Nenhum imóvel encontrado</p>
+                                        <p className="text-xs text-slate-400 mt-1 mb-4">Tente ajustar os filtros ou cadastrar um novo imóvel.</p>
+                                        <button onClick={() => setSearchTerm('')} className="text-sm font-medium text-emerald-600 hover:text-emerald-700">Limpar busca</button>
                                     </div>
                                 )}
                             </div>
@@ -921,47 +1032,47 @@ function AdminDashboardContent() {
                     {currentTab === 'smart-leads' && <SmartLeadsSection />}
 
                     {currentTab === 'documentos' && (
-                        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                                <div className="lg:col-span-2 space-y-8">
-                                    <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm">
-                                        <h3 className="text-xl font-black tracking-tighter uppercase mb-8">Arquivos Recentes</h3>
-                                        <div className="space-y-4">
+                        <div className="space-y-6 sm:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-8">
+                                <div className="lg:col-span-2 space-y-6 md:space-y-8">
+                                    <div className="bg-white p-4 sm:p-6 md:p-8 rounded-3xl md:rounded-[40px] border border-slate-100 shadow-sm">
+                                        <h3 className="text-base sm:text-xl font-black tracking-tighter uppercase mb-5 sm:mb-8">Arquivos Recentes</h3>
+                                        <div className="space-y-3 sm:space-y-4">
                                             {documents.length > 0 ? documents.map((doc, i) => (
-                                                <div key={i} className="flex items-center justify-between p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100 group">
-                                                    <div className="flex items-center gap-4">
-                                                        <div className="h-12 w-12 rounded-xl bg-[#10b981]/10 flex items-center justify-center">
-                                                            <FileText className="h-6 w-6 text-[#10b981]" />
+                                                <div key={i} className="flex items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-slate-100 sm:border-transparent sm:hover:border-slate-100 group">
+                                                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                                                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-[#10b981]/10 flex items-center justify-center shrink-0">
+                                                            <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-[#10b981]" />
                                                         </div>
-                                                        <div>
-                                                            <p className="text-sm font-black text-[#1B263B]">{doc.file_name}</p>
-                                                            <p className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">{doc.file_type || 'Geral'}</p>
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs sm:text-sm font-black text-[#1B263B] truncate">{doc.file_name}</p>
+                                                            <p className="text-[10px] sm:text-[12px] font-bold text-slate-400 uppercase tracking-widest truncate">{doc.file_type || 'Geral'}</p>
                                                         </div>
                                                     </div>
-                                                    <button className="h-10 w-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#10b981] shadow-sm transform group-hover:scale-110 transition-all">
+                                                    <button className="h-10 w-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#10b981] shadow-sm shrink-0 transition-all">
                                                         <Download className="h-4 w-4" />
                                                     </button>
                                                 </div>
                                             )) : (
-                                                <div className="py-12 text-center">
-                                                    <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Nenhum documento encontrado</p>
+                                                <div className="py-10 sm:py-12 text-center">
+                                                    <p className="text-[11px] sm:text-sm font-bold text-slate-400 uppercase tracking-widest">Nenhum documento encontrado</p>
                                                 </div>
                                             )}
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="space-y-8">
-                                    <div className="bg-[#1B263B] p-10 rounded-[50px] shadow-2xl space-y-8">
-                                        <div className="h-16 w-16 rounded-2xl bg-[#10b981]/20 flex items-center justify-center">
-                                            <Plus className="h-8 w-8 text-[#10b981]" />
+                                <div className="space-y-6 md:space-y-8">
+                                    <div className="bg-[#1B263B] p-6 sm:p-8 md:p-10 rounded-3xl md:rounded-[50px] shadow-2xl space-y-5 sm:space-y-8">
+                                        <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-2xl bg-[#10b981]/20 flex items-center justify-center">
+                                            <Plus className="h-6 w-6 sm:h-8 sm:w-8 text-[#10b981]" />
                                         </div>
                                         <div>
-                                            <h4 className="text-white text-xl font-black tracking-tighter uppercase mb-2">Upload de Arquivos</h4>
-                                            <p className="text-white/40 text-[12px] font-bold uppercase tracking-widest leading-relaxed">Arraste contratos, certidões ou documentos dos proprietários para arquivamento digital seguro.</p>
+                                            <h4 className="text-white text-lg sm:text-xl font-black tracking-tighter uppercase mb-2">Upload de Arquivos</h4>
+                                            <p className="text-white/40 text-[11px] sm:text-[12px] font-bold uppercase tracking-wider sm:tracking-widest leading-relaxed">Arraste contratos, certidões ou documentos dos proprietários para arquivamento digital seguro.</p>
                                         </div>
-                                        <div className="p-8 border-2 border-dashed border-white/10 rounded-3xl text-center hover:border-[#10b981]/40 transition-colors cursor-pointer group">
-                                            <Download className="h-8 w-8 text-white/10 mx-auto mb-4 group-hover:text-[#10b981] transition-all" />
+                                        <div className="p-6 sm:p-8 border-2 border-dashed border-white/10 rounded-3xl text-center hover:border-[#10b981]/40 transition-colors cursor-pointer group">
+                                            <Download className="h-7 w-7 sm:h-8 sm:w-8 text-white/10 mx-auto mb-3 sm:mb-4 group-hover:text-[#10b981] transition-all" />
                                             <p className="text-[11px] font-black text-white/40 uppercase tracking-widest">Clique ou arraste aqui</p>
                                         </div>
                                     </div>
@@ -973,7 +1084,7 @@ function AdminDashboardContent() {
                     {currentTab === 'config' && currentUserProfile?.role === 'admin' && (
                         <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
                              {/* Sub-tabs de Configuração */}
-                             <div className="flex flex-wrap gap-4 border-b border-slate-100 pb-8">
+                             <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 pb-3 sm:mx-0 sm:px-0 sm:pb-4 md:flex-wrap md:gap-3 md:pb-8 border-b border-slate-100">
                                 {[
                                     { id: 'visual', label: 'Marca e Estilo', icon: Palette },
                                     { id: 'home', label: 'Layout da Home', icon: Layout },
@@ -991,11 +1102,11 @@ function AdminDashboardContent() {
                                         key={st.id}
                                         onClick={() => setConfigTab(st.id as any)}
                                         className={clsx(
-                                            "flex items-center gap-3 px-6 py-3 rounded-2xl font-bold text-[12px] uppercase tracking-widest transition-all",
+                                            "shrink-0 whitespace-nowrap flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-[11px] uppercase tracking-wider transition-all sm:px-4 md:px-6 md:py-3 md:rounded-2xl md:gap-3 md:text-[12px] md:tracking-widest",
                                             configTab === st.id ? "bg-[#1B263B] text-white shadow-xl" : "bg-white text-slate-400 border border-slate-100 hover:border-[#1B263B] hover:text-[#1B263B]"
                                         )}
                                     >
-                                        <st.icon className="h-4 w-4" />
+                                        <st.icon className="h-4 w-4 shrink-0" />
                                         {st.label}
                                     </button>
                                 ))}
@@ -1019,19 +1130,19 @@ function AdminDashboardContent() {
                                 {configTab === 'chat_ai' && <ChatAIConfigSection />}
                                 {configTab === 'master' && (
                                     <div className="space-y-12">
-                                        <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm">
-                                            <header className="flex justify-between items-center mb-12">
-                                                <div>
-                                                    <h3 className="text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Gestão de Acesso</h3>
-                                                    <p className="text-slate-400 font-bold text-[12px] uppercase tracking-widest">Controle total sobre corretores e permissões do sistema</p>
+                                        <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm">
+                                            <header className="flex justify-between items-center gap-4 mb-6 sm:mb-10 md:mb-12">
+                                                <div className="min-w-0">
+                                                    <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Gestão de Acesso</h3>
+                                                    <p className="text-slate-400 font-bold text-[10px] sm:text-[12px] uppercase tracking-wider sm:tracking-widest">Controle total sobre corretores e permissões do sistema</p>
                                                 </div>
-                                                <div className="h-14 w-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center">
+                                                <div className="hidden sm:flex h-12 w-12 md:h-14 md:w-14 rounded-2xl bg-slate-50 border border-slate-100 items-center justify-center shrink-0">
                                                     <ShieldCheck className="h-6 w-6 text-[#10b981]" />
                                                 </div>
                                             </header>
 
-                                            <div className="space-y-4">
-                                                <div className="grid grid-cols-12 px-8 py-4 bg-slate-50 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 mb-6">
+                                            <div className="space-y-3 md:space-y-4">
+                                                <div className="hidden md:grid md:grid-cols-12 px-8 py-4 bg-slate-50 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 mb-6">
                                                     <div className="col-span-4">Usuário / Corretor</div>
                                                     <div className="col-span-3 text-center">Nível de Acesso</div>
                                                     <div className="col-span-2 text-center">Status</div>
@@ -1039,26 +1150,27 @@ function AdminDashboardContent() {
                                                 </div>
 
                                                 {users.map((u, i) => (
-                                                    <div key={i} className="grid grid-cols-12 items-center px-8 py-6 rounded-3xl border border-transparent hover:border-slate-100 hover:bg-slate-50/50 transition-all group">
-                                                        <div className="col-span-4 flex items-center gap-4">
-                                                            <div className="h-12 w-12 rounded-2xl bg-[#1B263B] text-white flex items-center justify-center font-black group-hover:scale-110 transition-transform overflow-hidden">
+                                                    <div key={i} className="flex flex-col gap-3 md:grid md:grid-cols-12 md:items-center px-4 py-4 sm:px-5 md:px-8 md:py-6 rounded-2xl md:rounded-3xl border border-slate-100 md:border-transparent hover:border-slate-100 hover:bg-slate-50/50 transition-all group">
+                                                        <div className="md:col-span-4 flex items-center gap-3 md:gap-4 min-w-0">
+                                                            <div className="h-11 w-11 md:h-12 md:w-12 shrink-0 rounded-2xl bg-[#1B263B] text-white flex items-center justify-center font-black overflow-hidden">
                                                                 {u.avatar_url ? (
                                                                     <img src={u.avatar_url} className="h-full w-full object-cover" alt="" />
                                                                 ) : (
                                                                     u.full_name?.charAt(0) || 'U'
                                                                 )}
                                                             </div>
-                                                            <div>
+                                                            <div className="min-w-0">
                                                                 <p className="text-sm font-black text-[#1B263B] flex items-center gap-2">
-                                                                    {u.full_name}
-                                                                    {u.role === 'corretor' && <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="Corretor Ativo" />}
-                                                                    {u.email === 'augustocalado@hotmail.com' && <span title="Master Admin"><ShieldCheck className="h-4 w-4 text-amber-500" /></span>}
+                                                                    <span className="truncate">{u.full_name}</span>
+                                                                    {u.role === 'corretor' && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" title="Corretor Ativo" />}
+                                                                    {u.email === 'augustocalado@hotmail.com' && <span title="Master Admin" className="shrink-0"><ShieldCheck className="h-4 w-4 text-amber-500" /></span>}
                                                                 </p>
-                                                                <p className="text-[12px] font-bold text-slate-400 lowercase">{u.email}</p>
+                                                                <p className="text-[11px] sm:text-[12px] font-bold text-slate-400 lowercase truncate">{u.email}</p>
                                                             </div>
                                                         </div>
 
-                                                        <div className="col-span-3 flex justify-center">
+                                                        <div className="md:col-span-3 flex items-center justify-between md:justify-center gap-2 pl-14 md:pl-0">
+                                                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 md:hidden">Acesso</span>
                                                             <select
                                                                 disabled={u.email === 'augustocalado@hotmail.com' || (u.role === 'admin' && currentUserProfile?.id !== u.id)}
                                                                 value={u.role}
@@ -1069,7 +1181,7 @@ function AdminDashboardContent() {
                                                                         setUsers(newUsers);
                                                                     }
                                                                 }}
-                                                                className="bg-white border border-slate-100 px-4 py-2 rounded-xl font-bold text-[12px] uppercase tracking-widest text-[#1B263B] outline-none focus:ring-2 focus:ring-[#10b981]/20 appearance-none cursor-pointer disabled:opacity-50"
+                                                                className="bg-white border border-slate-200 md:border-slate-100 px-3 md:px-4 py-2 rounded-xl font-bold text-[11px] md:text-[12px] uppercase tracking-wider md:tracking-widest text-[#1B263B] outline-none focus:ring-2 focus:ring-[#10b981]/20 appearance-none cursor-pointer disabled:opacity-50"
                                                             >
                                                                 <option value="cliente">Cliente</option>
                                                                 <option value="corretor">Corretor</option>
@@ -1077,16 +1189,17 @@ function AdminDashboardContent() {
                                                             </select>
                                                         </div>
 
-                                                        <div className="col-span-2 flex justify-center">
+                                                        <div className="md:col-span-2 flex items-center justify-between md:justify-center pl-14 md:pl-0">
+                                                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 md:hidden">Status</span>
                                                             <div className={clsx(
-                                                                "px-4 py-1.5 rounded-full text-[12px] font-black uppercase tracking-widest",
+                                                                "px-3 md:px-4 py-1.5 rounded-full text-[10px] md:text-[12px] font-black uppercase tracking-widest",
                                                                 u.is_approved ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-red-50 text-red-600 border border-red-100"
                                                             )}>
                                                                 {u.is_approved ? 'Ativo' : 'Pendente'}
                                                             </div>
                                                         </div>
 
-                                                        <div className="col-span-3 flex justify-end gap-2 px-4 transition-opacity">
+                                                        <div className="md:col-span-3 flex justify-end gap-2 md:px-4 pt-2 md:pt-0 border-t border-slate-100 md:border-0 transition-opacity">
                                                             <button
                                                                 onClick={() => setEditingUser(u)}
                                                                 className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all shadow-sm border border-indigo-100"
@@ -1141,24 +1254,24 @@ function AdminDashboardContent() {
                                             </div>
                                         </div>
 
-                                        <div className="bg-primary-900 p-12 rounded-[50px] border border-white/5 shadow-2xl relative overflow-hidden group">
+                                        <div className="bg-primary-900 p-5 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-white/5 shadow-2xl relative overflow-hidden group">
                                             <div className="absolute top-0 right-0 w-80 h-80 bg-accent/20 blur-[120px] -z-10 group-hover:bg-accent/30 transition-all duration-1000" />
-                                            <header className="flex justify-between items-center mb-8 relative z-10">
-                                                <div className="space-y-2">
-                                                    <div className="inline-flex items-center gap-2 bg-accent/20 border border-white/10 text-white px-4 py-1.5 rounded-full font-bold text-[10px] uppercase tracking-widest mb-2">
+                                            <header className="flex justify-between items-center gap-4 mb-6 sm:mb-8 relative z-10">
+                                                <div className="space-y-2 min-w-0">
+                                                    <div className="inline-flex items-center gap-2 bg-accent/20 border border-white/10 text-white px-3 sm:px-4 py-1.5 rounded-full font-bold text-[9px] sm:text-[10px] uppercase tracking-wider sm:tracking-widest mb-2">
                                                         <Info className="h-3.5 w-3.5 text-accent" /> Gestão de Acesso
                                                     </div>
-                                                    <h3 className="text-3xl font-black text-white tracking-tighter uppercase mb-1">Como adicionar um Corretor?</h3>
-                                                    <p className="text-primary-200 font-bold text-sm max-w-xl">
+                                                    <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-white tracking-tighter uppercase mb-1">Como adicionar um Corretor?</h3>
+                                                    <p className="text-primary-200 font-bold text-xs sm:text-sm max-w-xl leading-relaxed">
                                                         Para garantir a segurança e vinculação correta ao sistema, os corretores devem realizar o cadastro por conta própria utilizando a página pública.
                                                     </p>
                                                 </div>
-                                                <div className="h-16 w-16 rounded-[28px] bg-white/5 flex items-center justify-center border border-white/10 shadow-inner">
-                                                    <UserPlus className="h-7 w-7 text-accent" />
+                                                <div className="hidden sm:flex h-14 w-14 md:h-16 md:w-16 rounded-[24px] md:rounded-[28px] bg-white/5 items-center justify-center border border-white/10 shadow-inner shrink-0">
+                                                    <UserPlus className="h-6 w-6 md:h-7 md:w-7 text-accent" />
                                                 </div>
                                             </header>
 
-                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10 pt-4 border-t border-white/5 mt-4">
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8 relative z-10 pt-4 border-t border-white/5 mt-4">
                                                 <div className="space-y-4">
                                                     <div className="h-10 w-10 rounded-2xl bg-accent text-white flex items-center justify-center font-black text-sm">01</div>
                                                     <p className="text-white font-black text-[12px] uppercase tracking-widest">Link de Cadastro</p>
@@ -1185,78 +1298,180 @@ function AdminDashboardContent() {
                     )}
 
                     {currentTab === 'crm' && (
-                        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                        <div className="space-y-6 sm:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
                             {/* CRM Imobisis Value Proposition */}
-                            <div className="bg-[#1B263B] p-12 rounded-[50px] shadow-2xl relative overflow-hidden group">
+                            <div className="bg-[#1B263B] p-5 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] shadow-2xl relative overflow-hidden group">
                                 <div className="absolute top-0 right-0 w-80 h-80 bg-[#10b981]/20 blur-[120px] -z-10 group-hover:bg-[#10b981]/30 transition-all duration-1000" />
                                 <div className="max-w-5xl relative z-10">
-                                    <div className="flex items-center gap-4 mb-6">
-                                        <div className="h-12 w-12 rounded-2xl bg-[#10b981] flex items-center justify-center shadow-lg shadow-[#10b981]/20">
-                                            <ShieldCheck className="h-6 w-6 text-white" />
+                                    <div className="flex items-center gap-3 sm:gap-4 mb-5 sm:mb-6">
+                                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-[#10b981] flex items-center justify-center shadow-lg shadow-[#10b981]/20 shrink-0">
+                                            <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                                         </div>
-                                        <div>
-                                            <h3 className="text-3xl font-black text-white tracking-tighter uppercase italic">CRM <span className="text-[#10b981]">KF IMOVEIS</span></h3>
-                                            <p className="text-[#10b981] font-black text-[11px] uppercase tracking-[0.4em]">Solução Integrada de Gestão</p>
+                                        <div className="min-w-0">
+                                            <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tighter uppercase italic leading-none">CRM <span className="text-[#10b981]">KF IMOVEIS</span></h3>
+                                            <p className="text-[#10b981] font-black text-[9px] sm:text-[11px] uppercase tracking-[0.25em] sm:tracking-[0.4em] mt-1">Solução Integrada de Gestão</p>
                                         </div>
                                     </div>
 
-                                    <p className="text-white/70 font-bold text-sm tracking-tight leading-relaxed mb-12 max-w-2xl">
+                                    <p className="text-white/70 font-bold text-xs sm:text-sm tracking-tight leading-relaxed mb-6 sm:mb-10 md:mb-12 max-w-2xl">
                                         Eleve o patamar do seu atendimento, garantindo que nenhuma oportunidade passe despercebida.
                                         Com uma interface intuitiva, você organiza sua rotina e foca no que realmente traz resultado: <span className="text-white border-b-2 border-[#10b981]">o fechamento</span>.
                                     </p>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6">
                                         {[
                                             { title: 'Alertas de Leads', desc: 'Saiba instantaneamente no WhatsApp quando um novo lead chega ou um cliente volta ao site.', icon: Bell, color: 'text-emerald-400' },
                                             { title: 'Funil com Lembretes', desc: 'Visualize negociações e receba avisos automáticos via WhatsApp para follow-ups.', icon: Filter, color: 'text-blue-400' },
                                             { title: 'Envio em Um Clique', desc: 'Compartilhe imóveis pelo WhatsApp de maneira rápida, profissional e personalizada.', icon: MessageSquare, color: 'text-indigo-400' },
                                             { title: 'Agenda Inteligente', desc: 'Centralize compromissos, elimine o retrabalho e mantenha sua rotina organizada.', icon: Calendar, color: 'text-amber-400' }
                                         ].map((benefit, i) => (
-                                            <div key={i} className="bg-white/5 border border-white/10 p-8 rounded-[35px] hover:bg-white/10 transition-all hover:-translate-y-1">
-                                                <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center mb-6">
-                                                    <benefit.icon className={`h-6 w-6 ${benefit.color}`} />
+                                            <div key={i} className="bg-white/5 border border-white/10 p-5 sm:p-6 md:p-8 rounded-2xl sm:rounded-[30px] md:rounded-[35px] hover:bg-white/10 transition-all hover:-translate-y-1">
+                                                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl bg-white/5 flex items-center justify-center mb-4 sm:mb-6">
+                                                    <benefit.icon className={`h-5 w-5 sm:h-6 sm:w-6 ${benefit.color}`} />
                                                 </div>
-                                                <h4 className="text-white text-sm font-black uppercase tracking-widest mb-3 leading-tight">{benefit.title}</h4>
-                                                <p className="text-white/40 text-[12px] font-bold leading-relaxed">{benefit.desc}</p>
+                                                <h4 className="text-white text-xs sm:text-sm font-black uppercase tracking-wider sm:tracking-widest mb-2 sm:mb-3 leading-tight">{benefit.title}</h4>
+                                                <p className="text-white/40 text-[11px] sm:text-[12px] font-bold leading-relaxed">{benefit.desc}</p>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="bg-white p-2 rounded-[50px] border border-slate-100 shadow-sm overflow-hidden">
-                                <div className="p-10 border-b border-slate-50 flex justify-between items-center bg-slate-50/30">
-                                    <div className="flex items-center gap-4">
-                                        <div className="h-10 w-10 rounded-xl bg-[#10b981] text-white flex items-center justify-center">
+                            <div className="bg-white p-2 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm overflow-hidden">
+                                <div className="p-4 sm:p-6 md:p-10 border-b border-slate-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50/30">
+                                    <div className="flex items-center gap-3 sm:gap-4">
+                                        <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-[#10b981] text-white flex items-center justify-center shrink-0">
                                             <Users className="h-5 w-5" />
                                         </div>
-                                        <h4 className="text-xl font-black tracking-tighter uppercase">Gestão de Leads</h4>
+                                        <h4 className="text-base sm:text-xl font-black tracking-tighter uppercase">Gestão de Leads</h4>
                                     </div>
+                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{leads.length} lead(s)</span>
                                 </div>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left">
+                                {/* Mobile: lista em cards */}
+                                <div className="md:hidden p-2 space-y-3">
+                                    {leads.length === 0 ? (
+                                        <div className="py-14 text-center">
+                                            <p className="text-xs font-bold text-slate-300 uppercase tracking-widest">Nenhum lead capturado ainda</p>
+                                        </div>
+                                    ) : leads.map((lead, i) => (
+                                        <div key={lead.id || i} className="rounded-2xl border border-slate-100 bg-white p-4 space-y-3 shadow-sm">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="h-10 w-10 rounded-xl bg-[#1B263B] text-white flex items-center justify-center font-black shrink-0">
+                                                        {(lead.name || lead.profiles?.full_name || 'U').charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-black text-[#1B263B] truncate">{lead.name || lead.profiles?.full_name || 'Interessado Desconhecido'}</p>
+                                                        <p className="text-[11px] font-bold text-slate-400 truncate">{lead.customer_whatsapp || 'Sem número / Via Sistema'}</p>
+                                                    </div>
+                                                </div>
+                                                <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0">
+                                                    {lead.status || 'Novo'}
+                                                </span>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2 text-[11px]">
+                                                <div className="bg-slate-50 rounded-xl p-2.5 min-w-0">
+                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Data</p>
+                                                    <p className="font-bold text-slate-600">{new Date(lead.created_at).toLocaleDateString('pt-BR')}</p>
+                                                </div>
+                                                <div className="bg-slate-50 rounded-xl p-2.5 min-w-0">
+                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Corretor</p>
+                                                    <p className="font-bold text-slate-600 truncate">{lead.profiles?.full_name || 'Autônomo'}</p>
+                                                </div>
+                                                <div className="bg-slate-50 rounded-xl p-2.5 col-span-2 min-w-0">
+                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Imóvel de Interesse</p>
+                                                    <p className="font-bold text-[#1B263B] truncate">{lead.properties?.title || 'Interesse Geral / Site'}</p>
+                                                    <p className="text-[10px] font-bold text-slate-400">Ref: {lead.properties?.reference_id || 'N/A'}</p>
+                                                </div>
+                                            </div>
+                                            {lead.message && <p className="text-[11px] text-slate-500 italic line-clamp-2">"{lead.message}"</p>}
+                                            <div className="grid grid-cols-4 gap-2 pt-1">
+                                                {lead.customer_whatsapp && lead.customer_whatsapp.replace(/\D/g, '').length >= 10 ? (
+                                                    <a href={`https://wa.me/55${lead.customer_whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="h-10 rounded-xl bg-[#10b981] text-white flex items-center justify-center shadow-sm" title="Chamar no WhatsApp">
+                                                        <MessageSquare className="h-4 w-4" />
+                                                    </a>
+                                                ) : (
+                                                    <div className="h-10 rounded-xl bg-slate-100 text-slate-300 flex items-center justify-center border border-slate-200" title="Sem WhatsApp Válido">
+                                                        <MessageSquare className="h-4 w-4" />
+                                                    </div>
+                                                )}
+                                                <button
+                                                    onClick={async () => {
+                                                        const newStatus = prompt('Novo status do lead:', lead.status || 'Novo');
+                                                        if (newStatus) {
+                                                            const { error } = await supabase.from('leads').update({ status: newStatus }).eq('id', lead.id);
+                                                            if (!error) setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: newStatus } : l));
+                                                        }
+                                                    }}
+                                                    className="h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center border border-slate-200"
+                                                    title="Editar Status"
+                                                >
+                                                    <Edit2 className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                    onClick={() => { setSelectedLeadForTermo(lead); setIsTermoModalOpen(true); }}
+                                                    className="h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center border border-slate-200"
+                                                    title="Gerar Termo de Visita"
+                                                >
+                                                    <FileText className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                    onClick={async () => {
+                                                        if (currentUserProfile?.role === 'admin') {
+                                                            if (confirm('Deseja realmente excluir este lead permanentemente do sistema?')) {
+                                                                const { error } = await supabase.from('leads').delete().eq('id', lead.id);
+                                                                if (!error) {
+                                                                    setLeads(prev => prev.filter(l => l.id !== lead.id));
+                                                                    fireToast('Lead excluído permanentemente!');
+                                                                } else {
+                                                                    fireToast('Erro ao excluir: ' + error.message, 'error');
+                                                                }
+                                                            }
+                                                        } else {
+                                                            if (confirm('Deseja remover este lead da sua visualização? (Ele permanecerá no sistema mestre)')) {
+                                                                const { error } = await supabase.from('leads').update({ status: 'arquivado' }).eq('id', lead.id);
+                                                                if (!error) {
+                                                                    setLeads(prev => prev.filter(l => l.id !== lead.id));
+                                                                    fireToast('Lead arquivado com sucesso!');
+                                                                } else {
+                                                                    fireToast('Erro ao arquivar: ' + error.message, 'error');
+                                                                }
+                                                            }
+                                                        }
+                                                    }}
+                                                    className="h-10 rounded-xl bg-red-50 text-red-500 flex items-center justify-center border border-red-100"
+                                                    title={currentUserProfile?.role === 'admin' ? "Excluir Lead Permanentemente" : "Remover Lead (Arquivar)"}
+                                                >
+                                                    <XCircle className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="hidden md:block overflow-x-auto">
+                                    <table className="w-full min-w-[900px] text-left">
                                         <thead>
                                             <tr className="bg-slate-50/50">
-                                                <th className="px-10 py-6 text-[12px] font-black text-slate-400 uppercase tracking-widest">Data</th>
-                                                <th className="px-10 py-6 text-[12px] font-black text-slate-400 uppercase tracking-widest">Cliente</th>
-                                                <th className="px-10 py-6 text-[12px] font-black text-slate-400 uppercase tracking-widest">Imóvel de Interesse</th>
-                                                <th className="px-10 py-6 text-[12px] font-black text-slate-400 uppercase tracking-widest text-center">Corretor</th>
-                                                <th className="px-10 py-6 text-[12px] font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
-                                                <th className="px-10 py-6 text-[12px] font-black text-slate-400 uppercase tracking-widest text-right">Ação</th>
+                                                <th className="px-5 lg:px-10 py-4 lg:py-6 text-[11px] lg:text-[12px] font-black text-slate-400 uppercase tracking-widest">Data</th>
+                                                <th className="px-5 lg:px-10 py-4 lg:py-6 text-[11px] lg:text-[12px] font-black text-slate-400 uppercase tracking-widest">Cliente</th>
+                                                <th className="px-5 lg:px-10 py-4 lg:py-6 text-[11px] lg:text-[12px] font-black text-slate-400 uppercase tracking-widest">Imóvel de Interesse</th>
+                                                <th className="px-5 lg:px-10 py-4 lg:py-6 text-[11px] lg:text-[12px] font-black text-slate-400 uppercase tracking-widest text-center">Corretor</th>
+                                                <th className="px-5 lg:px-10 py-4 lg:py-6 text-[11px] lg:text-[12px] font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
+                                                <th className="px-5 lg:px-10 py-4 lg:py-6 text-[11px] lg:text-[12px] font-black text-slate-400 uppercase tracking-widest text-right">Ação</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-50">
                                             {leads.map((lead, i) => (
                                                 <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
-                                                    <td className="px-10 py-8 text-[12px] font-bold text-slate-400">
+                                                    <td className="px-5 lg:px-10 py-5 lg:py-8 text-[12px] font-bold text-slate-400">
                                                         {new Date(lead.created_at).toLocaleDateString('pt-BR')}
                                                     </td>
-                                                    <td className="px-10 py-8">
+                                                    <td className="px-5 lg:px-10 py-5 lg:py-8">
                                                         <div className="flex items-center gap-3">
-                                                            <div className="h-10 w-10 rounded-xl bg-[#1B263B] text-white flex items-center justify-center font-black">
+                                                            <div className="h-10 w-10 rounded-xl bg-[#1B263B] text-white flex items-center justify-center font-black shrink-0">
                                                                 {(lead.name || lead.profiles?.full_name || 'U').charAt(0).toUpperCase()}
                                                             </div>
-                                                            <div>
+                                                            <div className="min-w-0">
                                                                 <p className="text-sm font-black text-[#1B263B]">{lead.name || lead.profiles?.full_name || 'Interessado Desconhecido'}</p>
                                                                 <p className="text-[12px] font-bold text-slate-400 tracking-widest mt-1 mb-2">{lead.customer_whatsapp || 'Sem número / Via Sistema'}</p>
                                                                 {lead.message && (
@@ -1267,19 +1482,20 @@ function AdminDashboardContent() {
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="px-10 py-8">
+                                                    <td className="px-5 lg:px-10 py-5 lg:py-8">
                                                         <p className="text-sm font-black text-[#1B263B]">{lead.properties?.title || 'Interesse Geral / Site'}</p>
                                                         <p className="text-[11px] font-bold text-slate-400">Ref: {lead.properties?.reference_id || 'N/A'}</p>
                                                     </td>
-                                                    <td className="px-10 py-8 text-center text-sm font-bold text-slate-400 uppercase">
+                                                    <td className="px-5 lg:px-10 py-5 lg:py-8 text-center text-sm font-bold text-slate-400 uppercase">
                                                         {lead.profiles?.full_name || 'Autônomo'}
                                                     </td>
-                                                    <td className="px-10 py-8 text-center">
+                                                    <td className="px-5 lg:px-10 py-5 lg:py-8 text-center">
                                                         <span className="px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-widest bg-emerald-50 text-emerald-600 border border-emerald-100">
                                                             {lead.status || 'Novo'}
                                                         </span>
                                                     </td>
-                                                    <td className="px-10 py-8 text-right flex items-center justify-end gap-3">
+                                                    <td className="px-5 lg:px-10 py-5 lg:py-8 text-right">
+                                                        <div className="flex items-center justify-end gap-3">
                                                         {lead.customer_whatsapp && lead.customer_whatsapp.replace(/\D/g, '').length >= 10 ? (
                                                             <a
                                                                 href={`https://wa.me/55${lead.customer_whatsapp.replace(/\D/g, '')}`}
@@ -1308,6 +1524,7 @@ function AdminDashboardContent() {
                                                             className="h-10 w-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center hover:bg-amber-50 hover:text-amber-500 transition-all border border-slate-200"
                                                             title="Editar Status"
                                                         >
+                                                            <Edit2 className="h-4 w-4" />
                                                         </button>
                                                         <button
                                                             onClick={() => {
@@ -1348,6 +1565,7 @@ function AdminDashboardContent() {
                                                         >
                                                             <XCircle className="h-4 w-4" />
                                                         </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -1367,39 +1585,24 @@ function AdminDashboardContent() {
                     {currentTab === 'perfil' && <ProfileSection profile={currentUserProfile} setProfile={setCurrentUserProfile} />}
 
 
-                    {currentTab === 'agenda' && (
-                        <div className="bg-white p-24 rounded-[60px] border border-slate-100 shadow-sm text-center animate-in fade-in zoom-in-95 duration-700">
-                            <div className="h-24 w-24 rounded-[40px] bg-slate-50 flex items-center justify-center mx-auto mb-10 border border-slate-100 relative">
-                                <Calendar className="h-12 w-12 text-[#10b981]" />
-                                <div className="absolute -top-2 -right-2 h-8 w-8 bg-[#10b981] rounded-full flex items-center justify-center text-white font-black text-[12px] shadow-lg animate-pulse">Pro</div>
-                            </div>
-                            <h3 className="text-4xl font-black text-[#1B263B] tracking-tighter mb-4 uppercase italic">Agenda Inteligente <span className="text-[#10b981]">KF IMOVEIS</span></h3>
-                            <p className="text-slate-400 font-bold text-sm uppercase tracking-[0.3em] max-w-2xl mx-auto leading-relaxed">
-                                Centralize seus compromissos, elimine o retrabalho e mantenha sua rotina totalmente organizada.
-                                <br /><span className="text-[#10b981]/60">Em breve: Sincronização automática com Google Calendar e WhatsApp.</span>
-                            </p>
-                            <button onClick={() => setCurrentTab('crm')} className="mt-12 bg-[#1B263B] text-white px-10 py-5 rounded-3xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-[#1B263B]/20 hover:scale-105 active:scale-95 transition-all">Ver Meus Leads</button>
-                        </div>
-                    )}
-
                     {currentTab === 'financeiro' && (
-                        <div className="bg-white p-24 rounded-[60px] border border-slate-100 shadow-sm text-center animate-in fade-in zoom-in-95 duration-700">
-                            <div className="h-24 w-24 rounded-[40px] bg-slate-50 flex items-center justify-center mx-auto mb-10 border border-slate-100 relative">
-                                <DollarSign className="h-12 w-12 text-slate-300 animate-pulse" />
+                        <div className="bg-white p-8 sm:p-16 md:p-24 rounded-3xl md:rounded-[60px] border border-slate-100 shadow-sm text-center animate-in fade-in zoom-in-95 duration-700">
+                            <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-[32px] sm:rounded-[40px] bg-slate-50 flex items-center justify-center mx-auto mb-6 sm:mb-10 border border-slate-100 relative">
+                                <DollarSign className="h-10 w-10 sm:h-12 sm:w-12 text-slate-300 animate-pulse" />
                                 <div className="absolute -top-2 -right-2 h-8 w-8 bg-amber-500 rounded-full flex items-center justify-center text-white font-black text-[12px] shadow-lg">Soon</div>
                             </div>
-                            <h3 className="text-3xl font-black text-[#1B263B] tracking-tighter mb-4 uppercase">Financeiro Estratégico</h3>
-                            <p className="text-slate-400 font-bold text-sm uppercase tracking-[0.3em] max-w-lg mx-auto leading-relaxed">Gestão de comissões, contratos e fluxo de caixa automatizado para sua imobiliária.</p>
-                            <button onClick={() => setCurrentTab('overview')} className="mt-12 bg-[#1B263B] text-white px-10 py-5 rounded-3xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-[#1B263B]/20 hover:scale-105 active:scale-95 transition-all">Explorar Visão Geral</button>
+                            <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-[#1B263B] tracking-tighter mb-4 uppercase">Financeiro Estratégico</h3>
+                            <p className="text-slate-400 font-bold text-xs sm:text-sm uppercase tracking-[0.15em] sm:tracking-[0.3em] max-w-lg mx-auto leading-relaxed">Gestão de comissões, contratos e fluxo de caixa automatizado para sua imobiliária.</p>
+                            <button onClick={() => setCurrentTab('overview')} className="mt-8 sm:mt-12 w-full sm:w-auto bg-[#1B263B] text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl text-[11px] sm:text-[12px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] shadow-xl shadow-[#1B263B]/20 hover:scale-105 active:scale-95 transition-all">Explorar Visão Geral</button>
                         </div>
                     )}
                 </div>
 
-                <footer className="mt-auto p-12 border-t border-slate-100 flex justify-between items-center bg-white/50 backdrop-blur-sm">
-                    <p className="text-[12px] font-black text-slate-300 uppercase tracking-widest">© 2026 Kátia e Flávio DIGITAL SAAS • SISTEMA DE GESTÃO END-TO-END</p>
-                    <div className="flex gap-6">
+                <footer className={clsx("mt-auto px-4 py-5 md:p-12 border-t flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left", isDarkMode ? "border-slate-800 bg-slate-900/40" : "border-slate-100 bg-white/50 backdrop-blur-sm")}>
+                    <p className="text-[10px] sm:text-[11px] md:text-[12px] font-black text-slate-400 md:text-slate-300 uppercase tracking-wider md:tracking-widest leading-relaxed">© 2026 Kátia e Flávio DIGITAL SAAS • SISTEMA DE GESTÃO END-TO-END</p>
+                    <div className="flex gap-5 md:gap-6">
                         {['Termos', 'Privacidade', 'Ajuda'].map(t => (
-                            <button key={t} className="text-[12px] font-black text-slate-400 uppercase tracking-widest hover:text-[#10b981] transition-colors">{t}</button>
+                            <button key={t} className="text-[11px] md:text-[12px] font-black text-slate-400 uppercase tracking-widest hover:text-[#10b981] transition-colors">{t}</button>
                         ))}
                     </div>
                 </footer>
@@ -1408,73 +1611,78 @@ function AdminDashboardContent() {
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
             {
                 selectedProperty && (
-                    <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-in fade-in duration-300">
-                        <div className="bg-white w-full max-w-4xl rounded-[50px] overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-500 overflow-y-auto max-h-[90vh]">
+                    <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-300">
+                        <div className="bg-white w-full max-w-4xl rounded-3xl md:rounded-[50px] overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-500 overflow-y-auto max-h-[92dvh]">
                             <button
                                 onClick={() => setSelectedProperty(null)}
-                                className="absolute top-8 right-8 h-12 w-12 rounded-2xl bg-white/20 backdrop-blur-xl text-[#1B263B] hover:bg-red-500 hover:text-white transition-all flex items-center justify-center z-10 shadow-xl border border-white/40"
+                                aria-label="Fechar"
+                                className="absolute top-4 right-4 sm:top-8 sm:right-8 h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl bg-white/90 backdrop-blur-xl text-[#1B263B] hover:bg-red-500 hover:text-white transition-all flex items-center justify-center z-10 shadow-xl border border-white/60"
                             >
-                                <X className="h-6 w-6" />
+                                <X className="h-5 w-5 sm:h-6 sm:w-6" />
                             </button>
 
                             <div className="grid grid-cols-1 md:grid-cols-2">
-                                <div className="h-[400px] md:h-[600px] relative group">
-                                    <img src={selectedProperty.images?.[0]} className="w-full h-full object-cover" alt="" />
+                                <div className="h-[220px] sm:h-[300px] md:h-[600px] relative group">
+                                    <img src={selectedProperty.cover_image || selectedProperty.images?.[0]} className="w-full h-full object-cover" alt="" />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                                    <div className="absolute bottom-10 left-10 text-white">
-                                        <span className="bg-[#10b981] px-4 py-2 rounded-xl font-black text-[11px] uppercase tracking-widest mb-4 inline-block">{selectedProperty.reference_id}</span>
-                                        <h3 className="text-4xl font-black tracking-tighter uppercase">{selectedProperty.title || 'Sem Título'}</h3>
+                                    <div className="absolute bottom-4 left-4 right-4 sm:bottom-10 sm:left-10 text-white">
+                                        <span className="bg-[#10b981] px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest mb-2 sm:mb-4 inline-block">{selectedProperty.reference_id}</span>
+                                        <h3 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tighter uppercase leading-tight">{selectedProperty.title || 'Sem Título'}</h3>
                                     </div>
                                 </div>
-                                <div className="p-12 flex flex-col justify-between">
-                                    <div className="space-y-8">
-                                        <div className="flex justify-between items-start">
-                                            <div>
-                                                <p className="text-[12px] font-black text-slate-300 uppercase tracking-widest mb-2">Localização</p>
-                                                <p className="text-sm font-bold text-slate-500">{selectedProperty.neighborhood}, PG</p>
+                                <div className="p-4 sm:p-8 md:p-12 flex flex-col justify-between">
+                                    <div className="space-y-5 sm:space-y-8">
+                                        <div className="flex justify-between items-start gap-4">
+                                            <div className="min-w-0">
+                                                <p className="text-[10px] sm:text-[12px] font-black text-slate-300 uppercase tracking-widest mb-1.5 sm:mb-2">Localização</p>
+                                                <p className="text-xs sm:text-sm font-bold text-slate-500 truncate">{selectedProperty.neighborhood}, PG</p>
                                             </div>
-                                            <div className="text-right">
-                                                <p className="text-[12px] font-black text-slate-300 uppercase tracking-widest mb-2">Proprietário</p>
-                                                <p className="text-sm font-bold text-[#1B263B]">{selectedProperty.owner_name || 'Desconhecido'}</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-3 gap-4">
-                                            <div className="bg-slate-50 p-4 rounded-2xl text-center">
-                                                <Bed className="h-4 w-4 text-[#10b981] mx-auto mb-2" />
-                                                <p className="text-sm font-black">{selectedProperty.rooms} Dorm</p>
-                                            </div>
-                                            <div className="bg-slate-50 p-4 rounded-2xl text-center">
-                                                <Bath className="h-4 w-4 text-[#10b981] mx-auto mb-2" />
-                                                <p className="text-sm font-black">{selectedProperty.bathrooms} WC</p>
-                                            </div>
-                                            <div className="bg-slate-50 p-4 rounded-2xl text-center">
-                                                <Maximize2 className="h-4 w-4 text-[#10b981] mx-auto mb-2" />
-                                                <p className="text-sm font-black">{selectedProperty.area}m²</p>
+                                            <div className="text-right min-w-0">
+                                                <p className="text-[10px] sm:text-[12px] font-black text-slate-300 uppercase tracking-widest mb-1.5 sm:mb-2">Proprietário</p>
+                                                <p className="text-xs sm:text-sm font-bold text-[#1B263B] truncate">{selectedProperty.owner_name || 'Não informado'}</p>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-4">
-                                            <p className="text-[12px] font-black text-slate-300 uppercase tracking-widest">Resumo Financeiro</p>
-                                            <div className="p-6 bg-[#10b981]/5 rounded-3xl border border-[#10b981]/10">
-                                                <div className="flex justify-between items-center mb-2">
-                                                    <span className="text-[12px] font-black text-[#10b981] uppercase tracking-widest">Valor de Tabela</span>
-                                                    <span className="text-xl font-black text-[#1B263B]">{selectedProperty.price?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                                        <div className="grid grid-cols-4 gap-2 sm:gap-4">
+                                            <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl text-center">
+                                                <Bed className="h-4 w-4 text-[#10b981] mx-auto mb-1.5 sm:mb-2" />
+                                                <p className="text-[11px] sm:text-sm font-black">{selectedProperty.rooms ?? 0} Dorm</p>
+                                            </div>
+                                            <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl text-center">
+                                                <Bath className="h-4 w-4 text-[#10b981] mx-auto mb-1.5 sm:mb-2" />
+                                                <p className="text-[11px] sm:text-sm font-black">{selectedProperty.bathrooms ?? 0} WC</p>
+                                            </div>
+                                            <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl text-center">
+                                                <Car className="h-4 w-4 text-[#10b981] mx-auto mb-1.5 sm:mb-2" />
+                                                <p className="text-[11px] sm:text-sm font-black">{selectedProperty.parking_spaces ?? 0} Vaga</p>
+                                            </div>
+                                            <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl text-center">
+                                                <Maximize2 className="h-4 w-4 text-[#10b981] mx-auto mb-1.5 sm:mb-2" />
+                                                <p className="text-[11px] sm:text-sm font-black">{selectedProperty.area ?? 0}m²</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-3 sm:space-y-4">
+                                            <p className="text-[10px] sm:text-[12px] font-black text-slate-300 uppercase tracking-widest">Resumo Financeiro</p>
+                                            <div className="p-4 sm:p-6 bg-[#10b981]/5 rounded-2xl sm:rounded-3xl border border-[#10b981]/10">
+                                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 mb-2">
+                                                    <span className="text-[10px] sm:text-[12px] font-black text-[#10b981] uppercase tracking-widest">Valor de Tabela</span>
+                                                    <span className="text-lg sm:text-xl font-black text-[#1B263B]">{selectedProperty.price?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
                                                 </div>
-                                                <div className="flex justify-between items-center opacity-50">
-                                                    <span className="text-[11px] font-black uppercase tracking-widest">Comissão Estimada</span>
-                                                    <span className="text-sm font-black">{((selectedProperty.price || 0) * 0.06).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                                                <div className="flex justify-between items-center gap-2 opacity-50">
+                                                    <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest">Comissão Estimada</span>
+                                                    <span className="text-xs sm:text-sm font-black">{((selectedProperty.price || 0) * 0.06).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="flex gap-4 mt-12">
+                                    <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-6 sm:mt-12">
                                         <Link href={`/painel/imoveis/editar/${selectedProperty.id}`} className="flex-1">
-                                            <button className="w-full bg-[#1B263B] text-white py-5 rounded-2xl font-black text-[12px] uppercase tracking-widest shadow-xl shadow-[#1B263B]/20 hover:scale-[1.03] transition-all">Editar Completo</button>
+                                            <button className="w-full bg-[#1B263B] text-white py-3.5 sm:py-5 rounded-xl sm:rounded-2xl font-black text-[11px] sm:text-[12px] uppercase tracking-widest shadow-xl shadow-[#1B263B]/20 hover:scale-[1.03] transition-all">Editar Completo</button>
                                         </Link>
                                         <Link href={`/imovel/${selectedProperty.slug}`} target="_blank" className="flex-1">
-                                            <button className="w-full border border-slate-100 py-5 rounded-2xl font-black text-[12px] uppercase tracking-widest hover:bg-slate-50 transition-all">Ver no Site</button>
+                                            <button className="w-full border border-slate-200 sm:border-slate-100 py-3.5 sm:py-5 rounded-xl sm:rounded-2xl font-black text-[11px] sm:text-[12px] uppercase tracking-widest hover:bg-slate-50 transition-all">Ver no Site</button>
                                         </Link>
                                     </div>
                                 </div>
@@ -1533,7 +1741,7 @@ function TermoVisitaModal({ lead, corretor, siteContact, onClose }: { lead: any,
     };
 
     return (
-        <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-in fade-in duration-300 overflow-y-auto">
+        <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[100] flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in duration-300 overflow-y-auto">
             <style dangerouslySetInnerHTML={{ __html: `
                 @media print {
                     body * { visibility: hidden; }
@@ -1550,31 +1758,32 @@ function TermoVisitaModal({ lead, corretor, siteContact, onClose }: { lead: any,
                 }
             `}} />
             
-            <div className="bg-white w-full max-w-4xl rounded-[40px] shadow-2xl relative animate-in zoom-in-95 duration-500 overflow-hidden flex flex-col max-h-[90vh]">
-                <header className="p-8 border-b border-slate-100 flex justify-between items-center bg-white sticky top-0 z-10 no-print">
-                    <div>
-                        <h3 className="text-xl font-black text-[#1B263B] uppercase tracking-tighter">Gerador de Termo de Visita</h3>
-                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">Preencha os campos faltantes antes de imprimir</p>
+            <div className="bg-white w-full max-w-4xl rounded-3xl md:rounded-[40px] shadow-2xl relative animate-in zoom-in-95 duration-500 overflow-hidden flex flex-col max-h-[94dvh]">
+                <header className="p-3.5 pb-3 sm:p-6 md:p-8 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:gap-4 sm:justify-between sm:items-center bg-white sticky top-0 z-10 no-print">
+                    <div className="min-w-0 pr-10 sm:pr-0">
+                        <h3 className="text-base sm:text-xl font-black text-[#1B263B] uppercase tracking-tighter leading-tight">Gerador de Termo de Visita</h3>
+                        <p className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest mt-1">Preencha os campos faltantes antes de imprimir</p>
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                         <button
                             onClick={handlePrint}
-                            className="bg-[#10b981] text-white px-6 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-xl shadow-[#10b981]/20 hover:scale-105 transition-all flex items-center gap-2"
+                            className="flex-1 sm:flex-none bg-[#10b981] text-white px-4 sm:px-6 py-3 rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider sm:tracking-widest shadow-xl shadow-[#10b981]/20 hover:scale-105 transition-all flex items-center justify-center gap-2"
                         >
                             <Download className="h-4 w-4" /> Imprimir / PDF
                         </button>
                         <button
                             onClick={onClose}
-                            className="h-12 w-12 rounded-xl bg-slate-50 text-slate-400 hover:text-red-500 transition-all flex items-center justify-center border border-slate-100"
+                            aria-label="Fechar"
+                            className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-xl bg-slate-50 text-slate-400 hover:text-red-500 transition-all flex items-center justify-center border border-slate-100"
                         >
-                            <X className="h-6 w-6" />
+                            <X className="h-5 w-5 sm:h-6 sm:w-6" />
                         </button>
                     </div>
                 </header>
 
-                <div className="flex-1 overflow-y-auto p-12 bg-slate-50 no-scrollbar">
+                <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-12 bg-slate-50 no-scrollbar">
                     {/* Form Edit Section */}
-                    <div className="mb-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 no-print">
+                    <div className="mb-6 sm:mb-12 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 no-print">
                         <div className="space-y-2">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">CPF do Visitante</label>
                             <input 
@@ -1621,9 +1830,9 @@ function TermoVisitaModal({ lead, corretor, siteContact, onClose }: { lead: any,
                     </div>
 
                     {/* Printable Document */}
-                    <div id="printable-area" className="bg-white p-12 md:p-20 shadow-xl border border-slate-200 rounded-[20px] text-slate-800 font-serif leading-relaxed text-sm lg:text-base">
-                        <div className="text-center mb-12">
-                            <h1 className="text-2xl font-bold uppercase tracking-widest border-b-2 border-slate-800 pb-4 inline-block">TERMO DE VISITA DE IMÓVEL</h1>
+                    <div id="printable-area" className="bg-white p-4 sm:p-8 md:p-20 shadow-xl border border-slate-200 rounded-xl sm:rounded-[20px] text-slate-800 font-serif leading-relaxed text-[12px] sm:text-sm lg:text-base break-words">
+                        <div className="text-center mb-6 sm:mb-12">
+                            <h1 className="text-base sm:text-xl md:text-2xl font-bold uppercase tracking-wider sm:tracking-widest border-b-2 border-slate-800 pb-3 sm:pb-4 inline-block">TERMO DE VISITA DE IMÓVEL</h1>
                         </div>
 
                         <p className="mb-8 text-justify">
@@ -1667,7 +1876,7 @@ function TermoVisitaModal({ lead, corretor, siteContact, onClose }: { lead: any,
                             <p>Os dados pessoais coletados poderão ser compartilhados apenas com proprietários do imóvel (quando necessário) e colaboradores/parceiros da imobiliária envolvidos diretamente na intermediação.</p>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-20 mt-20 no-break">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-20 mt-10 md:mt-20 no-break">
                             <div className="text-center pt-4 border-t border-slate-800">
                                 <p className="font-bold">Assinatura do Visitante</p>
                                 <p className="text-xs uppercase mt-2">Data: {formData.data_visita}</p>
@@ -1750,21 +1959,21 @@ function ThemeConfigSection() {
     };
 
     return (
-        <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden group">
+        <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50/50 blur-[100px] -z-10" />
             
-            <header className="flex justify-between items-center mb-10">
-                <div>
-                    <h3 className="text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Paleta de Cores</h3>
-                    <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest text-left">Defina a identidade cromática da sua plataforma</p>
+            <header className="flex justify-between items-center gap-4 mb-6 sm:mb-10">
+                <div className="min-w-0">
+                    <h3 className="text-lg sm:text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Paleta de Cores</h3>
+                    <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-left">Defina a identidade cromática da sua plataforma</p>
                 </div>
-                <div className="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
+                <div className="hidden sm:flex h-12 w-12 rounded-2xl bg-indigo-50 items-center justify-center shrink-0">
                     <Zap className="h-6 w-6 text-indigo-600" />
                 </div>
             </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
+                <div className="space-y-5 sm:space-y-6">
                     <div className="space-y-4">
                         <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Cor Principal do Site</label>
                         <div className="flex items-center gap-4">
@@ -1772,13 +1981,13 @@ function ThemeConfigSection() {
                                 type="color"
                                 value={theme.primary_color}
                                 onChange={e => setTheme({ ...theme, primary_color: e.target.value })}
-                                className="h-14 w-24 rounded-xl cursor-pointer border-none bg-transparent"
+                                className="h-12 w-16 sm:h-14 sm:w-24 rounded-xl cursor-pointer border-none bg-transparent shrink-0"
                             />
                             <input
                                 type="text"
                                 value={theme.primary_color}
                                 onChange={e => setTheme({ ...theme, primary_color: e.target.value })}
-                                className="flex-1 bg-slate-50 border border-slate-100 p-4 rounded-xl font-mono text-sm uppercase font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                className="flex-1 min-w-0 bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-mono text-xs sm:text-sm uppercase font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"
                             />
                         </div>
                     </div>
@@ -1790,13 +1999,13 @@ function ThemeConfigSection() {
                                 type="color"
                                 value={theme.button_color}
                                 onChange={e => setTheme({ ...theme, button_color: e.target.value })}
-                                className="h-14 w-24 rounded-xl cursor-pointer border-none bg-transparent"
+                                className="h-12 w-16 sm:h-14 sm:w-24 rounded-xl cursor-pointer border-none bg-transparent shrink-0"
                             />
                             <input
                                 type="text"
                                 value={theme.button_color}
                                 onChange={e => setTheme({ ...theme, button_color: e.target.value })}
-                                className="flex-1 bg-slate-50 border border-slate-100 p-4 rounded-xl font-mono text-sm uppercase font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                className="flex-1 min-w-0 bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-mono text-xs sm:text-sm uppercase font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"
                             />
                         </div>
                         <div className="space-y-4">
@@ -1830,13 +2039,13 @@ function ThemeConfigSection() {
                     </div>
 
                     <div className="space-y-4">
-                        <label className="text-[12px] font-black text-[#1B263B] uppercase tracking-widest ml-2 block text-left">URL do Logotipo</label>
+                        <label className="text-[10px] sm:text-[12px] font-black text-[#1B263B] uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">URL do Logotipo</label>
                         <input
                             type="text"
                             value={logoUrl}
                             onChange={e => setLogoUrl(e.target.value)}
                             placeholder="https://..."
-                            className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                            className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
                         />
                     </div>
 
@@ -1870,22 +2079,22 @@ function ThemeConfigSection() {
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="bg-indigo-600 text-white px-10 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-50"
+                        className="w-full sm:w-auto bg-indigo-600 text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                         Aplicar Novas Cores
                     </button>
                 </div>
 
-                <div className="bg-slate-50 rounded-[40px] p-10 border border-slate-100 flex flex-col justify-center items-center gap-8 group">
-                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] mb-4">Prévia Instantânea</span>
+                <div className="bg-slate-50 rounded-3xl md:rounded-[40px] p-5 sm:p-8 md:p-10 border border-slate-100 flex flex-col justify-center items-center gap-5 sm:gap-8 group">
+                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.25em] sm:tracking-[0.3em] mb-0 sm:mb-4">Prévia Instantânea</span>
                     
-                    <div className="w-full space-y-6">
+                    <div className="w-full space-y-4 sm:space-y-6">
                         <div className="h-10 w-full rounded-2xl shadow-sm border border-slate-100 flex items-center px-4" style={{ backgroundColor: theme.primary_color + '10' }}>
                            <div className="h-3 w-24 rounded-full opacity-20" style={{ backgroundColor: theme.primary_color }} />
                         </div>
                         
-                        <button className="w-full py-5 rounded-2xl text-white font-black text-[12px] uppercase tracking-widest shadow-xl transition-all" style={{ backgroundColor: theme.button_color }}>
+                        <button className="w-full py-4 sm:py-5 rounded-2xl text-white font-black text-[11px] sm:text-[12px] uppercase tracking-widest shadow-xl transition-all" style={{ backgroundColor: theme.button_color }}>
                             Botão de Exemplo
                         </button>
                         
@@ -1938,22 +2147,22 @@ function HomeSettingsSection() {
     };
 
     return (
-        <div className="space-y-8">
-            <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden group">
+        <div className="space-y-5 sm:space-y-8">
+            <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-accent/5 blur-[100px] -z-10" />
                 
-                <header className="flex justify-between items-center mb-10">
-                    <div>
-                        <h3 className="text-3xl font-black text-primary-900 tracking-tighter uppercase">Layout da Home</h3>
-                        <p className="text-slate-400 font-bold text-sm tracking-widest uppercase mt-1">Configure o fluxo de exibição dos imóveis</p>
+                <header className="flex justify-between items-center mb-6 sm:mb-10">
+                    <div className="min-w-0">
+                        <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-primary-900 tracking-tighter uppercase">Layout da Home</h3>
+                        <p className="text-slate-400 font-bold text-[10px] sm:text-xs md:text-sm tracking-wider md:tracking-widest uppercase mt-1">Configure o fluxo de exibição dos imóveis</p>
                     </div>
                 </header>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                    <div className="space-y-8">
-                        <div className="p-8 bg-slate-50/50 rounded-[40px] border border-slate-100 space-y-6">
-                            <div className="flex items-center justify-between">
-                                <h4 className="text-sm font-black text-primary-900 uppercase tracking-[0.2em]">Seção Horizontal (Slider)</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 md:gap-12">
+                    <div className="space-y-5 sm:space-y-8">
+                        <div className="p-4 sm:p-6 md:p-8 bg-slate-50/50 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-slate-100 space-y-4 sm:space-y-6">
+                            <div className="flex items-center justify-between gap-3">
+                                <h4 className="text-xs sm:text-sm font-black text-primary-900 uppercase tracking-wider sm:tracking-[0.2em]">Seção Horizontal (Slider)</h4>
                                 <input 
                                     type="checkbox" 
                                     checked={config.show_horizontal}
@@ -1968,7 +2177,7 @@ function HomeSettingsSection() {
                                     type="text"
                                     value={config.horizontal_title}
                                     onChange={e => setConfig({...config, horizontal_title: e.target.value})}
-                                    className="w-full bg-white border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:border-accent transition-all uppercase"
+                                    className="w-full bg-white border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-sm outline-none focus:border-accent transition-all uppercase"
                                 />
                             </div>
 
@@ -1989,9 +2198,9 @@ function HomeSettingsSection() {
                             </div>
                         </div>
 
-                        <div className="p-8 bg-slate-50/50 rounded-[40px] border border-slate-100 space-y-6">
-                            <div className="flex items-center justify-between">
-                                <h4 className="text-sm font-black text-primary-900 uppercase tracking-[0.2em]">Seção Vertical (Grade)</h4>
+                        <div className="p-4 sm:p-6 md:p-8 bg-slate-50/50 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-slate-100 space-y-4 sm:space-y-6">
+                            <div className="flex items-center justify-between gap-3">
+                                <h4 className="text-xs sm:text-sm font-black text-primary-900 uppercase tracking-wider sm:tracking-[0.2em]">Seção Vertical (Grade)</h4>
                                 <input 
                                     type="checkbox" 
                                     checked={config.show_vertical}
@@ -2006,7 +2215,7 @@ function HomeSettingsSection() {
                                     type="text"
                                     value={config.vertical_title}
                                     onChange={e => setConfig({...config, vertical_title: e.target.value})}
-                                    className="w-full bg-white border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:border-accent transition-all uppercase"
+                                    className="w-full bg-white border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-sm outline-none focus:border-accent transition-all uppercase"
                                 />
                             </div>
 
@@ -2037,7 +2246,7 @@ function HomeSettingsSection() {
                                             key={cols}
                                             onClick={() => setConfig({...config, grid_columns: cols, vertical_count: Math.ceil(config.vertical_count / cols) * cols})}
                                             className={clsx(
-                                                "flex-1 py-4 rounded-2xl font-black text-[12px] uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2",
+                                                "flex-1 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black text-[11px] sm:text-[12px] uppercase tracking-wider sm:tracking-[0.2em] transition-all flex items-center justify-center gap-2",
                                                 (config.grid_columns || 4) === cols 
                                                     ? "bg-accent text-white shadow-xl shadow-accent/20 scale-[1.02]" 
                                                     : "bg-white text-slate-400 border border-slate-100 hover:border-accent/40"
@@ -2051,23 +2260,23 @@ function HomeSettingsSection() {
                         </div>
                     </div>
 
-                    <div className="flex flex-col justify-center bg-slate-50 rounded-[40px] p-10 border border-slate-100 relative group overflow-hidden">
+                    <div className="flex flex-col justify-center bg-slate-50 rounded-2xl sm:rounded-3xl md:rounded-[40px] p-5 sm:p-8 md:p-10 border border-slate-100 relative group overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-tr from-accent/5 to-transparent group-hover:opacity-70 transition-opacity" />
-                        <div className="relative z-10 text-center space-y-6">
-                            <div className="h-20 w-20 bg-white rounded-3xl shadow-xl flex items-center justify-center mx-auto mb-8 rotate-3 group-hover:rotate-6 transition-transform">
-                                <Layout className="h-10 w-10 text-accent" />
+                        <div className="relative z-10 text-center space-y-4 sm:space-y-6">
+                            <div className="h-14 w-14 sm:h-20 sm:w-20 bg-white rounded-2xl sm:rounded-3xl shadow-xl flex items-center justify-center mx-auto mb-4 sm:mb-8 rotate-3 group-hover:rotate-6 transition-transform">
+                                <Layout className="h-7 w-7 sm:h-10 sm:w-10 text-accent" />
                             </div>
-                            <h4 className="text-xl font-black text-primary-900 tracking-tight uppercase">Equilíbrio Visual</h4>
-                            <p className="text-slate-400 font-bold text-sm leading-relaxed max-w-xs mx-auto uppercase">O layout horizontal é ideal para destaques exclusivos com rolagem infinita. Já o vertical (grade) apresenta as oportunidades recentes de forma organizada.</p>
+                            <h4 className="text-lg sm:text-xl font-black text-primary-900 tracking-tight uppercase">Equilíbrio Visual</h4>
+                            <p className="text-slate-400 font-bold text-xs sm:text-sm leading-relaxed max-w-xs mx-auto uppercase">O layout horizontal é ideal para destaques exclusivos com rolagem infinita. Já o vertical (grade) apresenta as oportunidades recentes de forma organizada.</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="mt-12 flex justify-end">
+                <div className="mt-6 sm:mt-12 flex justify-end">
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="bg-primary-900 text-white px-12 py-6 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl hover:bg-accent transition-all flex items-center gap-3 disabled:opacity-50"
+                        className="w-full sm:w-auto bg-primary-900 text-white px-6 sm:px-12 py-4 sm:py-6 rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl hover:bg-accent transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         Salvar Configurações
@@ -2109,27 +2318,27 @@ function ContactSettingsSection() {
     };
 
     return (
-        <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden group">
+        <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-50/50 blur-[100px] -z-10" />
             
-            <header className="flex justify-between items-center mb-10">
-                <div>
-                    <h3 className="text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Informações de Contato</h3>
-                    <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest text-left">Gerencie como seus clientes encontram você</p>
+            <header className="flex justify-between items-center gap-4 mb-6 sm:mb-10">
+                <div className="min-w-0">
+                    <h3 className="text-lg sm:text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Informações de Contato</h3>
+                    <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-left">Gerencie como seus clientes encontram você</p>
                 </div>
-                <div className="h-12 w-12 rounded-2xl bg-emerald-50 flex items-center justify-center">
+                <div className="hidden sm:flex h-12 w-12 rounded-2xl bg-emerald-50 items-center justify-center shrink-0">
                     <Phone className="h-6 w-6 text-emerald-600" />
                 </div>
             </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Telefone de Contato</label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8">
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Telefone de Contato</label>
                     <input
                         type="text"
                         value={contact.phone}
                         onChange={e => setContact({ ...contact, phone: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                 </div>
                 <div className="space-y-4">
@@ -2138,7 +2347,7 @@ function ContactSettingsSection() {
                         type="email"
                         value={contact.email}
                         onChange={e => setContact({ ...contact, email: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                 </div>
                 <div className="space-y-4">
@@ -2147,7 +2356,7 @@ function ContactSettingsSection() {
                         type="text"
                         value={contact.instagram}
                         onChange={e => setContact({ ...contact, instagram: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                 </div>
                 <div className="space-y-4">
@@ -2156,7 +2365,7 @@ function ContactSettingsSection() {
                         type="text"
                         value={contact.youtube}
                         onChange={e => setContact({ ...contact, youtube: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                 </div>
                 <div className="space-y-4">
@@ -2165,7 +2374,7 @@ function ContactSettingsSection() {
                         type="text"
                         value={contact.linkedin}
                         onChange={e => setContact({ ...contact, linkedin: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                 </div>
                 <div className="space-y-4 md:col-span-2">
@@ -2174,7 +2383,7 @@ function ContactSettingsSection() {
                         type="text"
                         value={contact.address}
                         onChange={e => setContact({ ...contact, address: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                 </div>
                 <div className="space-y-4 md:col-span-2">
@@ -2183,16 +2392,16 @@ function ContactSettingsSection() {
                         type="text"
                         value={contact.whatsapp}
                         onChange={e => setContact({ ...contact, whatsapp: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                         placeholder="Ex: 5513997654321"
                     />
                 </div>
 
-                <div className="md:col-span-2 pt-4">
+                <div className="md:col-span-2 pt-2 sm:pt-4">
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="bg-[#1B263B] text-white px-10 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-[#1B263B]/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-50"
+                        className="w-full sm:w-auto bg-[#1B263B] text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl shadow-[#1B263B]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                         Salvar Informações de Contato
@@ -2230,52 +2439,52 @@ function HomeConfigSection() {
     };
 
     return (
-        <div className="bg-[#1B263B] p-12 rounded-[50px] shadow-2xl relative overflow-hidden group mt-12">
+        <div className="bg-[#1B263B] p-5 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] shadow-2xl relative overflow-hidden group mt-6 sm:mt-12">
             <div className="absolute top-0 right-0 w-64 h-64 bg-[#10b981]/10 blur-[100px] -z-10 group-hover:bg-[#10b981]/20 transition-all duration-1000" />
 
-            <header className="flex justify-between items-center mb-12">
-                <div>
-                    <h3 className="text-3xl font-black text-white tracking-tighter uppercase mb-2">Página Inicial</h3>
-                    <p className="text-white/40 font-bold text-[12px] uppercase tracking-widest">Personalize o impacto visual da sua imobiliária</p>
+            <header className="flex justify-between items-center gap-4 mb-6 sm:mb-10 md:mb-12">
+                <div className="min-w-0">
+                    <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tighter uppercase mb-2">Página Inicial</h3>
+                    <p className="text-white/40 font-bold text-[10px] sm:text-[12px] uppercase tracking-wider sm:tracking-widest">Personalize o impacto visual da sua imobiliária</p>
                 </div>
-                <div className="h-14 w-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                <div className="hidden sm:flex h-12 w-12 md:h-14 md:w-14 rounded-2xl bg-white/5 border border-white/10 items-center justify-center shrink-0">
                     <Globe className="h-6 w-6 text-[#10b981]" />
                 </div>
             </header>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 text-left">
-                <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-12 text-left">
+                <div className="space-y-5 sm:space-y-6">
                     <div className="space-y-2">
-                        <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2">Título Principal (Hero) - Use \n para nova linha</label>
+                        <label className="text-[10px] sm:text-[12px] font-black text-white/40 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Título Principal (Hero) - Use \n para nova linha</label>
                         <textarea
                             rows={3}
                             value={settings.title}
                             onChange={e => setSettings({ ...settings, title: e.target.value })}
-                            className="w-full bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm text-white outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none"
+                            className="w-full bg-white/5 border border-white/10 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm text-white outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none"
                         />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2">Subtítulo</label>
+                        <label className="text-[10px] sm:text-[12px] font-black text-white/40 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Subtítulo</label>
                         <textarea
                             rows={3}
                             value={settings.subtitle}
                             onChange={e => setSettings({ ...settings, subtitle: e.target.value })}
-                            className="w-full bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm text-white outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none"
+                            className="w-full bg-white/5 border border-white/10 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm text-white outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none"
                         />
                     </div>
 
-                    <div className="space-y-4">
-                        <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2 block text-left">Tamanho da Fonte (Título Desktop: {settings.title_font_size || 72}px)</label>
-                        <div className="flex items-center gap-6">
+                    <div className="space-y-3 sm:space-y-4">
+                        <label className="text-[10px] sm:text-[12px] font-black text-white/40 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Tamanho da Fonte (Título Desktop: {settings.title_font_size || 72}px)</label>
+                        <div className="flex items-center gap-3 sm:gap-6">
                             <input
                                 type="range"
                                 min="32"
                                 max="120"
                                 value={settings.title_font_size || 72}
                                 onChange={e => setSettings({ ...settings, title_font_size: parseInt(e.target.value) })}
-                                className="flex-1 h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#10b981]"
+                                className="flex-1 min-w-0 h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#10b981]"
                             />
-                            <div className="bg-white/5 px-4 py-2 rounded-xl border border-white/10 font-bold text-sm text-white/40">
+                            <div className="bg-white/5 px-3 sm:px-4 py-2 rounded-xl border border-white/10 font-bold text-xs sm:text-sm text-white/40 shrink-0">
                                 {settings.title_font_size || 72}px
                             </div>
                         </div>
@@ -2284,7 +2493,7 @@ function HomeConfigSection() {
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="bg-[#10b981] text-white px-10 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-[#10b981]/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-50"
+                        className="w-full sm:w-auto bg-[#10b981] text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl shadow-[#10b981]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                         Salvar Alterações
@@ -2342,13 +2551,13 @@ function HomeConfigSection() {
                             />
                             <label
                                 htmlFor="hero-upload"
-                                className="flex-1 bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm text-white/60 cursor-pointer hover:bg-white/10 transition-all flex items-center gap-3"
+                                className="flex-1 min-w-0 bg-white/5 border border-white/10 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm text-white/60 cursor-pointer hover:bg-white/10 transition-all flex items-center gap-3"
                             >
                                 <Upload className="h-5 w-5" />
                                 {isSaving ? 'Enviando...' : 'Selecionar Nova Imagem'}
                             </label>
                         </div>
-                        <p className="text-[12px] text-white/20 font-bold uppercase tracking-widest ml-2">URL Atual: {settings.image_url}</p>
+                        <p className="text-[10px] sm:text-[12px] text-white/20 font-bold uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 break-all">URL Atual: {settings.image_url}</p>
                     </div>
                     <div className="aspect-video rounded-3xl bg-white/5 border border-white/10 overflow-hidden relative">
                         <img
@@ -2420,22 +2629,22 @@ function MasterLogoSection() {
     };
 
     return (
-        <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-4 mb-8">
-                <div className="h-12 w-12 rounded-2xl bg-amber-50 flex items-center justify-center">
-                    <Star className="h-6 w-6 text-amber-500 fill-amber-500" />
+        <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm">
+            <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-amber-50 flex items-center justify-center shrink-0">
+                    <Star className="h-5 w-5 sm:h-6 sm:w-6 text-amber-500 fill-amber-500" />
                 </div>
-                <div>
-                    <h3 className="text-xl font-black uppercase tracking-tighter">Configurações Master</h3>
-                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Acesso Restrito: Alteração de Identidade Visual</p>
+                <div className="min-w-0">
+                    <h3 className="text-base sm:text-xl font-black uppercase tracking-tighter">Configurações Master</h3>
+                    <p className="text-[10px] sm:text-[12px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest">Acesso Restrito: Alteração de Identidade Visual</p>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-                    <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-8 items-center">
+                    <div className="space-y-5 sm:space-y-6">
                         <div className="space-y-2">
-                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Logotipo do Site</label>
-                            <p className="text-sm text-slate-400 mb-4">Recomendado: PNG transparente ou SVG, altura de 56px.</p>
+                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Logotipo do Site</label>
+                            <p className="text-xs sm:text-sm text-slate-400 mb-3 sm:mb-4">Recomendado: PNG transparente ou SVG, altura de 56px.</p>
                             <div className="flex gap-4">
                                 <input
                                     type="file"
@@ -2446,7 +2655,7 @@ function MasterLogoSection() {
                                 />
                                 <label
                                     htmlFor="logo-upload"
-                                    className="flex-1 bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm text-slate-600 cursor-pointer hover:bg-slate-100 transition-all flex items-center gap-3 border-dashed"
+                                    className="flex-1 min-w-0 bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm text-slate-600 cursor-pointer hover:bg-slate-100 transition-all flex items-center gap-3 border-dashed"
                                 >
                                     <Upload className="h-5 w-5 text-amber-500" />
                                     {isSaving ? 'Enviando...' : 'Fazer Upload de Novo Logo'}
@@ -2481,7 +2690,7 @@ function MasterLogoSection() {
                         </div>
                     </div>
 
-                <div className="bg-slate-900/5 p-10 rounded-[40px] border border-slate-100 flex items-center justify-center min-h-[160px]">
+                <div className="bg-slate-900/5 p-5 sm:p-8 md:p-10 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-slate-100 flex items-center justify-center min-h-[140px] sm:min-h-[160px]">
                     <div className="flex flex-col items-center gap-4">
                         <span className="text-[12px] font-black text-slate-300 uppercase tracking-widest">Visualização Atual</span>
                         <img 
@@ -2523,47 +2732,47 @@ function HQConfigSection() {
     };
 
     return (
-        <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden">
-            <header className="flex justify-between items-center mb-10">
-                <div>
-                    <h3 className="text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Sede e Localização</h3>
-                    <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest text-left">Gerencie o destaque da sede na Home</p>
+        <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden">
+            <header className="flex justify-between items-center gap-4 mb-6 sm:mb-10">
+                <div className="min-w-0">
+                    <h3 className="text-lg sm:text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Sede e Localização</h3>
+                    <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-left">Gerencie o destaque da sede na Home</p>
                 </div>
-                <div className="h-12 w-12 rounded-2xl bg-slate-50 flex items-center justify-center">
+                <div className="hidden sm:flex h-12 w-12 rounded-2xl bg-slate-50 items-center justify-center shrink-0">
                     <MapPin className="h-6 w-6 text-indigo-600" />
                 </div>
             </header>
 
-            <div className="space-y-8">
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Título do Bloco</label>
+            <div className="space-y-5 sm:space-y-8">
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Título do Bloco</label>
                     <input
                         type="text"
                         value={settings.hq_title}
                         onChange={e => setSettings({ ...settings, hq_title: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
                         placeholder="Ex: Nossa Sede em Praia Grande"
                     />
                 </div>
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Texto Informativo</label>
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Texto Informativo</label>
                     <textarea
                         value={settings.hq_description}
                         onChange={e => setSettings({ ...settings, hq_description: e.target.value })}
                         rows={3}
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 resize-none"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 resize-none"
                     />
                 </div>
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">URL do Iframe do Google Maps</label>
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">URL do Iframe do Google Maps</label>
                     <input
                         type="text"
                         value={settings.hq_maps_url}
                         onChange={e => setSettings({ ...settings, hq_maps_url: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
                         placeholder="Cole o src do iframe aqui..."
                     />
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-relaxed mt-2 bg-amber-50 p-4 rounded-xl border border-amber-100/50">
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider sm:tracking-widest leading-relaxed mt-2 bg-amber-50 p-3 sm:p-4 rounded-xl border border-amber-100/50 break-words">
                         ⚠️ <span className="text-amber-600">Atenção:</span> Não use links curtos (como share.google/...). <br />
                         <span className="opacity-70 mt-1 block">Siga: Google Maps ➔ Compartilhar ➔ Incorporar um Mapa ➔ Copie apenas o link dentro de src="...".</span>
                     </p>
@@ -2572,7 +2781,7 @@ function HQConfigSection() {
                 <button
                     onClick={handleSave}
                     disabled={isSaving}
-                    className="bg-indigo-600 text-white px-10 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-50"
+                    className="w-full sm:w-auto bg-indigo-600 text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                 >
                     {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                     Salvar Sede
@@ -2632,33 +2841,33 @@ function LocationsConfigSection() {
     };
 
     return (
-        <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden">
-            <header className="flex justify-between items-center mb-10">
-                <div>
-                    <h3 className="text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Estrutura de Localização</h3>
-                    <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest text-left">Gerencie Cidades e Bairros do sistema</p>
+        <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm relative overflow-hidden">
+            <header className="flex justify-between items-center gap-4 mb-6 sm:mb-10">
+                <div className="min-w-0">
+                    <h3 className="text-lg sm:text-2xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Estrutura de Localização</h3>
+                    <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-left">Gerencie Cidades e Bairros do sistema</p>
                 </div>
-                <div className="h-12 w-12 rounded-2xl bg-amber-50 flex items-center justify-center">
+                <div className="hidden sm:flex h-12 w-12 rounded-2xl bg-amber-50 items-center justify-center shrink-0">
                     <MapPin className="h-6 w-6 text-amber-600" />
                 </div>
             </header>
 
-            <div className="space-y-10">
+            <div className="space-y-6 sm:space-y-10">
                 <button 
                     onClick={addCity}
-                    className="flex items-center gap-3 px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-[11px] font-black uppercase tracking-widest text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all"
+                    className="w-full sm:w-auto flex items-center justify-center gap-3 px-5 sm:px-6 py-3.5 sm:py-4 bg-slate-50 border border-slate-100 rounded-2xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider sm:tracking-widest text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all"
                 >
                     <Plus className="h-4 w-4" /> Adicionar Cidade
                 </button>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 text-left">
                     {cities.map((city, cityIdx) => (
-                        <div key={cityIdx} className="bg-slate-50/50 p-8 rounded-[35px] border border-slate-100 space-y-6">
-                            <div className="flex justify-between items-center">
-                                <h4 className="text-lg font-black text-primary-900 uppercase tracking-tighter">{city.name}</h4>
+                        <div key={cityIdx} className="bg-slate-50/50 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl md:rounded-[35px] border border-slate-100 space-y-4 sm:space-y-6">
+                            <div className="flex justify-between items-center gap-3">
+                                <h4 className="text-base sm:text-lg font-black text-primary-900 uppercase tracking-tighter truncate">{city.name}</h4>
                                 <button 
                                     onClick={() => setCities(cities.filter((_, i) => i !== cityIdx))}
-                                    className="text-red-300 hover:text-red-500 transition-colors"
+                                    className="text-red-300 hover:text-red-500 transition-colors shrink-0 p-1"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </button>
@@ -2666,14 +2875,14 @@ function LocationsConfigSection() {
 
                             <div className="flex flex-wrap gap-2">
                                 {city.neighborhoods.map((neb: string, nebIdx: number) => (
-                                    <div key={nebIdx} className="flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest border border-slate-100">
+                                    <div key={nebIdx} className="flex items-center gap-2 bg-white px-3 sm:px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider sm:tracking-widest border border-slate-100 max-w-full break-words">
                                         {neb}
-                                        <button onClick={() => removeNeighborhood(cityIdx, nebIdx)} className="text-slate-300 hover:text-red-500"><X className="h-3 w-3" /></button>
+                                        <button onClick={() => removeNeighborhood(cityIdx, nebIdx)} className="text-slate-300 hover:text-red-500 shrink-0"><X className="h-3 w-3" /></button>
                                     </div>
                                 ))}
                                 <button 
                                     onClick={() => addNeighborhood(cityIdx)}
-                                    className="bg-indigo-100 text-indigo-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 hover:text-white transition-all"
+                                    className="bg-indigo-100 text-indigo-600 px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-indigo-600 hover:text-white transition-all"
                                 >
                                     + Bairro
                                 </button>
@@ -2682,11 +2891,11 @@ function LocationsConfigSection() {
                     ))}
                 </div>
 
-                <div className="pt-8 border-t border-slate-50">
+                <div className="pt-5 sm:pt-8 border-t border-slate-50">
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="bg-indigo-600 text-white px-10 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-50"
+                        className="w-full sm:w-auto bg-indigo-600 text-white px-6 sm:px-10 py-4 sm:py-5 rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                         Salvar Localidades
@@ -2726,74 +2935,74 @@ function AboutConfigSection() {
     };
 
     return (
-        <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-4 mb-8">
-                <div className="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
-                    <Users className="h-6 w-6 text-indigo-600" />
+        <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm">
+            <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-indigo-50 flex items-center justify-center shrink-0">
+                    <Users className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600" />
                 </div>
-                <div>
-                    <h3 className="text-xl font-black uppercase tracking-tighter">Página Sobre Nós</h3>
-                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Personalize a história e missão da empresa</p>
+                <div className="min-w-0">
+                    <h3 className="text-base sm:text-xl font-black uppercase tracking-tighter">Página Sobre Nós</h3>
+                    <p className="text-[10px] sm:text-[12px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest">Personalize a história e missão da empresa</p>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Título de Destaque</label>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 md:gap-8">
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Título de Destaque</label>
                     <input
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
                         value={settings.title}
                         onChange={e => setSettings({ ...settings, title: e.target.value })}
                     />
                 </div>
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Subtítulo (Headline)</label>
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Subtítulo (Headline)</label>
                     <input
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
                         value={settings.subtitle}
                         onChange={e => setSettings({ ...settings, subtitle: e.target.value })}
                     />
                 </div>
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Parágrafo 1</label>
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Parágrafo 1</label>
                     <textarea
                         rows={3}
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
                         value={settings.text_1}
                         onChange={e => setSettings({ ...settings, text_1: e.target.value })}
                     />
                 </div>
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Parágrafo 2</label>
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Parágrafo 2</label>
                     <textarea
                         rows={3}
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none"
                         value={settings.text_2}
                         onChange={e => setSettings({ ...settings, text_2: e.target.value })}
                     />
                 </div>
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">URL da Imagem de Capa</label>
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">URL da Imagem de Capa</label>
                     <input
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
                         value={settings.image_url}
                         onChange={e => setSettings({ ...settings, image_url: e.target.value })}
                     />
                 </div>
-                <div className="space-y-4">
-                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Anos de História</label>
+                <div className="space-y-2 sm:space-y-4">
+                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Anos de História</label>
                     <input
-                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
                         value={settings.years_of_history}
                         placeholder="Ex: 15+"
                         onChange={e => setSettings({ ...settings, years_of_history: e.target.value })}
                     />
                 </div>
-                <div className="lg:col-span-2 pt-4">
+                <div className="lg:col-span-2 pt-2 sm:pt-4">
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="w-full lg:w-fit px-12 py-5 bg-indigo-600 text-white rounded-[24px] text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-4"
+                        className="w-full lg:w-fit px-6 sm:px-12 py-4 sm:py-5 bg-indigo-600 text-white rounded-2xl sm:rounded-[24px] text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-4"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar Alterações'}
                     </button>
@@ -2851,78 +3060,78 @@ function ProfileSection({ profile, setProfile }: { profile: any; setProfile: (p:
     };
 
     return (
-        <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <header className="flex justify-between items-center bg-white p-10 rounded-[40px] border border-slate-100 shadow-sm relative overflow-hidden">
+        <div className="max-w-4xl mx-auto space-y-5 sm:space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <header className="flex justify-between items-center bg-white p-4 sm:p-8 md:p-10 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-slate-100 shadow-sm relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50/50 blur-[100px] -z-10" />
-                <div className="flex items-center gap-6">
-                    <div className="relative group">
-                        <div className="h-32 w-32 rounded-[32px] bg-[#1B263B] text-white flex items-center justify-center text-4xl font-black shadow-2xl overflow-hidden border-4 border-white">
+                <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+                    <div className="relative group shrink-0">
+                        <div className="h-20 w-20 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-2xl sm:rounded-[28px] md:rounded-[32px] bg-[#1B263B] text-white flex items-center justify-center text-2xl sm:text-3xl md:text-4xl font-black shadow-2xl overflow-hidden border-4 border-white">
                             {formData.avatar_url ? (
                                 <img src={formData.avatar_url} className="w-full h-full object-cover" alt="" />
                             ) : (
                                 formData.full_name?.charAt(0) || 'U'
                             )}
                         </div>
-                        <label className="absolute -bottom-2 -right-2 h-10 w-10 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 active:scale-95 transition-all">
-                            {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
+                        <label className="absolute -bottom-1.5 -right-1.5 sm:-bottom-2 sm:-right-2 h-9 w-9 sm:h-10 sm:w-10 bg-indigo-600 text-white rounded-xl sm:rounded-2xl flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 active:scale-95 transition-all">
+                            {uploading ? <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <Camera className="h-4 w-4 sm:h-5 sm:w-5" />}
                             <input type="file" className="hidden" accept="image/*" onChange={handleAvatarUpload} disabled={uploading} />
                         </label>
                     </div>
-                    <div>
-                        <h2 className="text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-1">Meu Perfil</h2>
-                        <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest flex items-center gap-2">
-                            <ShieldCheck className="h-3.5 w-3.5 text-indigo-500" /> Nível de Acesso: <span className="text-indigo-600">{profile?.role || 'Usuário'}</span>
+                    <div className="min-w-0">
+                        <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-1">Meu Perfil</h2>
+                        <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <ShieldCheck className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> Nível de Acesso: <span className="text-indigo-600">{profile?.role || 'Usuário'}</span>
                         </p>
                     </div>
                 </div>
             </header>
 
-            <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm space-y-10">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-4 text-left">
-                        <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block italic">Nome Completo</label>
+            <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm space-y-5 sm:space-y-8 md:space-y-10">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8">
+                    <div className="space-y-2 sm:space-y-4 text-left">
+                        <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block italic">Nome Completo</label>
                         <div className="relative">
-                            <User className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
+                            <User className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-slate-300" />
                             <input
                                 type="text"
                                 value={formData.full_name}
                                 onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                                className="w-full bg-slate-50 border border-slate-100 p-5 pl-14 rounded-3xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 placeholder:text-slate-300"
+                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 pl-11 sm:pl-14 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 placeholder:text-slate-300"
                                 placeholder="Seu Nome Completo"
                             />
                         </div>
                     </div>
 
-                    <div className="space-y-4 text-left">
-                        <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block italic">Registro CRECI / Profissional</label>
+                    <div className="space-y-2 sm:space-y-4 text-left">
+                        <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block italic">Registro CRECI / Profissional</label>
                         <div className="relative">
-                            <Briefcase className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
+                            <Briefcase className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-slate-300" />
                             <input
                                 type="text"
                                 value={formData.creci}
                                 onChange={e => setFormData({ ...formData, creci: e.target.value })}
-                                className="w-full bg-slate-50 border border-slate-100 p-5 pl-14 rounded-3xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 placeholder:text-slate-300"
+                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 pl-11 sm:pl-14 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 placeholder:text-slate-300"
                                 placeholder="Ex: 123.456-F"
                             />
                         </div>
                     </div>
                 </div>
 
-                <div className="p-8 bg-indigo-50/50 rounded-[35px] border border-indigo-100/50 flex flex-col md:flex-row items-center gap-6">
-                    <div className="h-14 w-14 rounded-2xl bg-white flex items-center justify-center shadow-sm border border-indigo-100">
-                        <Info className="h-6 w-6 text-indigo-600" />
+                <div className="p-4 sm:p-6 md:p-8 bg-indigo-50/50 rounded-2xl sm:rounded-3xl md:rounded-[35px] border border-indigo-100/50 flex flex-col sm:flex-row items-center text-center sm:text-left gap-4 sm:gap-6">
+                    <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white flex items-center justify-center shadow-sm border border-indigo-100 shrink-0">
+                        <Info className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600" />
                     </div>
-                    <div className="flex-1 text-center md:text-left">
-                        <h4 className="text-sm font-black text-indigo-900 uppercase tracking-widest mb-1">Dica Profissional</h4>
-                        <p className="text-indigo-600/60 text-[12px] font-bold leading-relaxed max-w-xl">Mantenha seu CRECI atualizado. Ele será exibido em todos os seus roteiros de visita e propostas geradas pelo sistema para garantir conformidade legal.</p>
+                    <div className="flex-1 min-w-0">
+                        <h4 className="text-xs sm:text-sm font-black text-indigo-900 uppercase tracking-wider sm:tracking-widest mb-1">Dica Profissional</h4>
+                        <p className="text-indigo-600/60 text-[11px] sm:text-[12px] font-bold leading-relaxed max-w-xl">Mantenha seu CRECI atualizado. Ele será exibido em todos os seus roteiros de visita e propostas geradas pelo sistema para garantir conformidade legal.</p>
                     </div>
                 </div>
 
-                <div className="flex gap-4 pt-4">
+                <div className="flex gap-4 pt-2 sm:pt-4">
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="flex-1 md:flex-none px-12 py-5 bg-[#1B263B] text-white rounded-[24px] text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-[#1B263B]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
+                        className="flex-1 md:flex-none w-full md:w-auto px-6 sm:px-12 py-4 sm:py-5 bg-[#1B263B] text-white rounded-2xl sm:rounded-[24px] text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-xl shadow-[#1B263B]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 sm:gap-4 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                         Salvar Alterações
@@ -3036,11 +3245,11 @@ function FeaturesConfigSection() {
     }
 
     return (
-        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <header className="flex justify-between items-center bg-white p-10 rounded-[40px] border border-slate-100 shadow-sm">
-                <div>
-                    <h3 className="text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Gestão de Características</h3>
-                    <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest text-left">Comodidades, detalhes técnicos e diferenciais dos imóveis</p>
+        <div className="space-y-5 sm:space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <header className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white p-4 sm:p-8 md:p-10 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-slate-100 shadow-sm">
+                <div className="min-w-0">
+                    <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Gestão de Características</h3>
+                    <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-left">Comodidades, detalhes técnicos e diferenciais dos imóveis</p>
                 </div>
                 <button
                     onClick={() => {
@@ -3048,37 +3257,37 @@ function FeaturesConfigSection() {
                         setFormData({ name: '', category: 'Outros' });
                         setIsModalOpen(true);
                     }}
-                    className="flex items-center gap-3 bg-[#1B263B] text-white px-8 py-4 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group"
+                    className="w-full sm:w-auto shrink-0 flex items-center justify-center gap-3 bg-[#1B263B] text-white px-5 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group"
                 >
                     <Plus className="h-4 w-4" />
                     Adicionar Novo
                 </button>
             </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
                 {CATEGORIES.map(cat => (
-                    <div key={cat} className="bg-white rounded-[40px] border border-slate-100 shadow-sm overflow-hidden flex flex-col">
-                        <div className="p-8 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
-                            <h3 className="font-black text-sm uppercase tracking-widest text-[#1B263B]">{cat}</h3>
-                            <span className="bg-[#10b981]/10 text-[#10b981] px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    <div key={cat} className="bg-white rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-slate-100 shadow-sm overflow-hidden flex flex-col">
+                        <div className="p-4 sm:p-6 md:p-8 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between gap-3">
+                            <h3 className="font-black text-xs sm:text-sm uppercase tracking-wider sm:tracking-widest text-[#1B263B]">{cat}</h3>
+                            <span className="bg-[#10b981]/10 text-[#10b981] px-2.5 sm:px-3 py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest shrink-0">
                                 {features.filter(f => f.category === cat).length} itens
                             </span>
                         </div>
-                        <div className="p-6 flex-1 space-y-2">
+                        <div className="p-3 sm:p-5 md:p-6 flex-1 space-y-1.5 sm:space-y-2">
                             {features.filter(f => f.category === cat).length > 0 ? (
                                 features.filter(f => f.category === cat).map(feature => (
-                                    <div key={feature.id} className="flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
-                                        <span className="text-sm font-bold text-slate-600 group-hover:text-[#1B263B]">{feature.name}</span>
-                                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                                    <div key={feature.id} className="flex items-center justify-between gap-2 p-3 sm:p-4 hover:bg-slate-50 rounded-xl sm:rounded-2xl transition-all group border border-transparent hover:border-slate-100">
+                                        <span className="text-xs sm:text-sm font-bold text-slate-600 group-hover:text-[#1B263B] min-w-0 break-words">{feature.name}</span>
+                                        <div className="flex gap-1.5 sm:gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all shrink-0">
                                             <button 
                                                 onClick={() => openEditModal(feature)}
-                                                className="h-8 w-8 rounded-lg bg-white border border-slate-100 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
+                                                className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg bg-white border border-slate-200 sm:border-slate-100 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
                                             >
                                                 <Edit2 className="h-3.5 w-3.5" />
                                             </button>
                                             <button 
                                                 onClick={() => handleDelete(feature.id)}
-                                                className="h-8 w-8 rounded-lg bg-white border border-slate-100 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all shadow-sm"
+                                                className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg bg-white border border-slate-200 sm:border-slate-100 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all shadow-sm"
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </button>
@@ -3086,7 +3295,7 @@ function FeaturesConfigSection() {
                                     </div>
                                 ))
                             ) : (
-                                <div className="p-8 text-center text-slate-300">
+                                <div className="p-6 sm:p-8 text-center text-slate-300">
                                     <p className="text-[10px] font-black uppercase tracking-widest italic">Nenhum item cadastrado</p>
                                 </div>
                             )}
@@ -3096,60 +3305,60 @@ function FeaturesConfigSection() {
             </div>
 
             {isModalOpen && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 sm:p-12">
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 md:p-12">
                     <div className="absolute inset-0 bg-[#1B263B]/80 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
-                    <div className="bg-white w-full max-w-lg rounded-[50px] shadow-2xl relative z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-300">
-                        <div className="p-10 border-b border-slate-50 flex justify-between items-center">
-                            <div>
-                                <h2 className="text-2xl font-black tracking-tighter uppercase">
+                    <div className="bg-white w-full max-w-lg max-h-[92dvh] rounded-3xl md:rounded-[50px] shadow-2xl relative z-10 overflow-y-auto animate-in fade-in zoom-in-95 duration-300">
+                        <div className="p-4 sm:p-8 md:p-10 border-b border-slate-50 flex justify-between items-center gap-3">
+                            <div className="min-w-0">
+                                <h2 className="text-lg sm:text-2xl font-black tracking-tighter uppercase">
                                     {editingFeature ? 'Editar Característica' : 'Nova Característica'}
                                 </h2>
-                                <p className="text-slate-400 font-bold text-[10px] uppercase tracking-[0.3em] mt-1 text-left">
+                                <p className="text-slate-400 font-bold text-[10px] uppercase tracking-wider sm:tracking-[0.3em] mt-1 text-left">
                                     Organização técnica do inventário
                                 </p>
                             </div>
-                            <button onClick={() => setIsModalOpen(false)} className="h-10 w-10 rounded-xl bg-slate-50 text-slate-300 flex items-center justify-center hover:text-red-500">
+                            <button onClick={() => setIsModalOpen(false)} aria-label="Fechar" className="h-10 w-10 shrink-0 rounded-xl bg-slate-50 text-slate-300 flex items-center justify-center hover:text-red-500">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
-                        <form onSubmit={handleSave} className="p-10 space-y-8">
-                            <div className="space-y-4 text-left">
-                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 italic block text-left">Nome da Característica</label>
+                        <form onSubmit={handleSave} className="p-4 sm:p-8 md:p-10 space-y-5 sm:space-y-8">
+                            <div className="space-y-2 sm:space-y-4 text-left">
+                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 italic block text-left">Nome da Característica</label>
                                 <input
                                     required
                                     type="text"
                                     placeholder="Ex: Aquecimento Central, Tomadas USB"
-                                    className="w-full bg-slate-50 border border-slate-100 p-5 rounded-[24px] font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-[24px] font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
                                     value={formData.name}
                                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                                 />
                             </div>
-                            <div className="space-y-4 text-left">
-                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 italic block text-left">Categoria do Sistema</label>
+                            <div className="space-y-2 sm:space-y-4 text-left">
+                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 italic block text-left">Categoria do Sistema</label>
                                 <div className="relative">
                                     <select
                                         required
-                                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-[24px] font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all appearance-none"
+                                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-[24px] font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all appearance-none"
                                         value={formData.category}
                                         onChange={e => setFormData({ ...formData, category: e.target.value })}
                                     >
                                         {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                                     </select>
-                                    <ChevronRight className="absolute right-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300 rotate-90" />
+                                    <ChevronRight className="absolute right-4 sm:right-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300 rotate-90 pointer-events-none" />
                                 </div>
                             </div>
-                            <div className="flex gap-4 pt-4">
+                            <div className="flex gap-3 sm:gap-4 pt-2 sm:pt-4">
                                 <button
                                     type="button"
                                     onClick={() => setIsModalOpen(false)}
-                                    className="flex-1 bg-slate-50 text-slate-400 p-5 rounded-[24px] font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-100 transition-all"
+                                    className="flex-1 bg-slate-50 text-slate-400 p-4 sm:p-5 rounded-xl sm:rounded-[24px] font-black text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-[0.2em] hover:bg-slate-100 transition-all"
                                 >
                                     Cancelar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={isSaving}
-                                    className="flex-3 bg-[#1B263B] text-white p-5 px-10 rounded-[24px] font-black text-xs uppercase tracking-[0.2em] hover:bg-indigo-600 transition-all shadow-xl shadow-[#1B263B]/10 disabled:opacity-50"
+                                    className="flex-[2] bg-[#1B263B] text-white p-4 sm:p-5 px-4 sm:px-10 rounded-xl sm:rounded-[24px] font-black text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-[0.2em] hover:bg-indigo-600 transition-all shadow-xl shadow-[#1B263B]/10 disabled:opacity-50"
                                 >
                                     {isSaving ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : (editingFeature ? 'Salvar Alterações' : 'Criar Característica')}
                                 </button>
@@ -3234,35 +3443,35 @@ function PartnersSection() {
     };
 
     return (
-        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <div className="bg-white p-12 rounded-[50px] border border-slate-100 shadow-sm">
-                <header className="flex justify-between items-center mb-12">
-                    <div>
-                        <h3 className="text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Nossos Parceiros</h3>
-                        <p className="text-slate-400 font-bold text-[12px] uppercase tracking-widest">Gerencie as marcas e logotipos exibidos na Home</p>
+        <div className="space-y-5 sm:space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <div className="bg-white p-4 sm:p-8 md:p-12 rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm">
+                <header className="flex justify-between items-center gap-4 mb-6 sm:mb-10 md:mb-12">
+                    <div className="min-w-0">
+                        <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Nossos Parceiros</h3>
+                        <p className="text-slate-400 font-bold text-[10px] sm:text-[12px] uppercase tracking-wider sm:tracking-widest">Gerencie as marcas e logotipos exibidos na Home</p>
                     </div>
-                    <div className="h-14 w-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center">
+                    <div className="hidden sm:flex h-12 w-12 md:h-14 md:w-14 rounded-2xl bg-slate-50 border border-slate-100 items-center justify-center shrink-0">
                         <Handshake className="h-6 w-6 text-[#10b981]" />
                     </div>
                 </header>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-1 bg-slate-50 p-8 rounded-[40px] space-y-6">
-                        <h4 className="text-sm font-black uppercase tracking-widest text-[#1B263B]">Novo Parceiro</h4>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8">
+                    <div className="lg:col-span-1 bg-slate-50 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl md:rounded-[40px] space-y-4 sm:space-y-6">
+                        <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider sm:tracking-widest text-[#1B263B]">Novo Parceiro</h4>
 
                         <div className="space-y-2">
-                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Nome da Empresa</label>
+                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Nome da Empresa</label>
                             <input
                                 type="text"
                                 value={newName}
                                 onChange={e => setNewName(e.target.value)}
-                                className="w-full bg-white border border-slate-200 p-4 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20"
+                                className="w-full bg-white border border-slate-200 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20"
                                 placeholder="Ex: Banco Itaú"
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Logotipo</label>
+                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Logotipo</label>
                             <div className="flex flex-col gap-4">
                                 {newLogoUrl ? (
                                     <div className="relative aspect-video rounded-2xl bg-white border border-slate-200 p-4 flex items-center justify-center">
@@ -3289,30 +3498,30 @@ function PartnersSection() {
                         <button
                             disabled={isSaving}
                             onClick={handleAdd}
-                            className="w-full bg-[#1B263B] text-white py-5 rounded-2xl font-black text-[12px] uppercase tracking-[0.2em] shadow-xl hover:scale-105 transition-all active:scale-95 disabled:opacity-50"
+                            className="w-full bg-[#1B263B] text-white py-4 sm:py-5 rounded-xl sm:rounded-2xl font-black text-[11px] sm:text-[12px] uppercase tracking-wider sm:tracking-[0.2em] shadow-xl hover:scale-105 transition-all active:scale-95 disabled:opacity-50"
                         >
                             {isSaving ? 'Processando...' : 'Adicionar Parceiro'}
                         </button>
                     </div>
 
-                    <div className="lg:col-span-2 space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="lg:col-span-2 space-y-4 sm:space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                             {isLoading ? (
                                 <p className="col-span-full text-center py-12 text-slate-400 uppercase font-black text-[12px] tracking-widest">Carregando...</p>
                             ) : partners.length > 0 ? partners.map((p) => (
-                                <div key={p.id} className="bg-white border border-slate-100 p-6 rounded-[30px] flex items-center justify-between group hover:shadow-xl hover:shadow-slate-200/50 transition-all">
-                                    <div className="flex items-center gap-4">
-                                        <div className="h-16 w-24 bg-slate-50 rounded-2xl p-3 flex items-center justify-center border border-slate-50">
+                                <div key={p.id} className="bg-white border border-slate-100 p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl md:rounded-[30px] flex items-center justify-between gap-3 group hover:shadow-xl hover:shadow-slate-200/50 transition-all">
+                                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                                        <div className="h-14 w-20 sm:h-16 sm:w-24 shrink-0 bg-slate-50 rounded-xl sm:rounded-2xl p-2.5 sm:p-3 flex items-center justify-center border border-slate-50">
                                             <img src={p.logo_url} className="max-h-full max-w-full object-contain" alt={p.name} />
                                         </div>
-                                        <div>
-                                            <p className="text-sm font-black text-[#1B263B]">{p.name}</p>
-                                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Ativo na Home</p>
+                                        <div className="min-w-0">
+                                            <p className="text-xs sm:text-sm font-black text-[#1B263B] truncate">{p.name}</p>
+                                            <p className="text-[9px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest">Ativo na Home</p>
                                         </div>
                                     </div>
                                     <button
                                         onClick={() => handleDelete(p.id)}
-                                        className="h-10 w-10 rounded-full bg-red-50 text-red-500 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center hover:bg-red-500 hover:text-white"
+                                        className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full bg-red-50 text-red-500 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all flex items-center justify-center hover:bg-red-500 hover:text-white"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </button>
@@ -3366,49 +3575,49 @@ function EditUserModal({ user, onClose, onUpdate }: { user: any, onClose: () => 
     };
 
     return (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4">
             <div className="absolute inset-0 bg-primary-900/60 backdrop-blur-md" onClick={onClose} />
-            <div className="relative bg-white w-full max-w-lg rounded-[40px] shadow-2xl overflow-hidden animate-in zoom-in duration-300">
-                <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center text-[#1B263B]">
-                    <div>
-                        <h3 className="text-xl font-black text-primary-900 tracking-tighter uppercase">Editar Usuário</h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{user.email}</p>
+            <div className="relative bg-white w-full max-w-lg max-h-[92dvh] rounded-3xl md:rounded-[40px] shadow-2xl overflow-y-auto animate-in zoom-in duration-300">
+                <div className="p-4 sm:p-6 md:p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center gap-3 text-[#1B263B] sticky top-0 z-10">
+                    <div className="min-w-0">
+                        <h3 className="text-lg sm:text-xl font-black text-primary-900 tracking-tighter uppercase">Editar Usuário</h3>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest truncate">{user.email}</p>
                     </div>
-                    <button onClick={onClose} className="h-10 w-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 transition-all">
+                    <button onClick={onClose} aria-label="Fechar" className="h-10 w-10 shrink-0 bg-white rounded-full flex items-center justify-center shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 transition-all">
                         <X className="h-5 w-5" />
                     </button>
                 </div>
 
-                <div className="p-8 space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Nome Completo</label>
+                            <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1">Nome Completo</label>
                             <input
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]"
+                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]"
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Registro CRECI</label>
+                            <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1">Registro CRECI</label>
                             <input
                                 value={creci}
                                 onChange={(e) => setCreci(e.target.value)}
                                 placeholder="123.456-F"
-                                className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]"
+                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]"
                             />
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Nível de Acesso</label>
+                            <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1">Nível de Acesso</label>
                             <select
                                 value={role}
                                 onChange={(e) => setRole(e.target.value)}
                                 disabled={user.email === 'augustocalado@hotmail.com'}
                                 className={clsx(
-                                    "w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]",
+                                    "w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]",
                                     user.email === 'augustocalado@hotmail.com' && "opacity-50 cursor-not-allowed"
                                 )}
                             >
@@ -3418,13 +3627,13 @@ function EditUserModal({ user, onClose, onUpdate }: { user: any, onClose: () => 
                             </select>
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Status da Conta</label>
+                            <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1">Status da Conta</label>
                             <select
                                 value={isApproved ? 'true' : 'false'}
                                 onChange={(e) => setIsApproved(e.target.value === 'true')}
                                 disabled={user.email === 'augustocalado@hotmail.com'}
                                 className={clsx(
-                                    "w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]",
+                                    "w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-[#1B263B]",
                                     user.email === 'augustocalado@hotmail.com' && "opacity-50 cursor-not-allowed"
                                 )}
                             >
@@ -3434,15 +3643,15 @@ function EditUserModal({ user, onClose, onUpdate }: { user: any, onClose: () => 
                         </div>
                     </div>
 
-                    <div className="pt-6 border-t border-slate-100">
-                        <div className="flex items-center justify-between p-4 bg-red-50 rounded-2xl border border-red-100">
-                            <div>
+                    <div className="pt-4 sm:pt-6 border-t border-slate-100">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:p-4 bg-red-50 rounded-2xl border border-red-100">
+                            <div className="min-w-0">
                                 <p className="text-[11px] font-black text-red-600 uppercase tracking-widest">Segurança</p>
-                                <p className="text-[12px] font-bold text-red-900/60 mt-1 whitespace-nowrap overflow-hidden">Resetar a senha do usuário.</p>
+                                <p className="text-[12px] font-bold text-red-900/60 mt-1">Resetar a senha do usuário.</p>
                             </div>
                             <button
                                 onClick={handleResetPassword}
-                                className="px-4 py-2 bg-white text-red-600 border border-red-100 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-600 hover:text-white transition-all shadow-sm shrink-0"
+                                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-white text-red-600 border border-red-100 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-600 hover:text-white transition-all shadow-sm shrink-0"
                             >
                                 Enviar Reset
                             </button>
@@ -3450,17 +3659,17 @@ function EditUserModal({ user, onClose, onUpdate }: { user: any, onClose: () => 
                     </div>
                 </div>
 
-                <div className="p-8 bg-slate-50 border-t border-slate-100 flex gap-3">
+                <div className="p-4 sm:p-6 md:p-8 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row gap-3">
                     <button
                         onClick={onClose}
-                        className="flex-1 px-4 py-4 rounded-2xl text-[12px] font-black uppercase tracking-widest text-slate-400 hover:text-primary-900 transition-all font-bold font-black"
+                        className="flex-1 px-4 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest text-slate-400 hover:text-primary-900 transition-all"
                     >
                         Cancelar
                     </button>
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="flex-[2] bg-primary-900 text-white px-8 py-4 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-emerald-600 shadow-xl shadow-primary-900/20 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
+                        className="flex-[2] bg-primary-900 text-white px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-emerald-600 shadow-xl shadow-primary-900/20 transition-all flex items-center justify-center gap-3 sm:gap-4 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         Salvar Informações
@@ -3483,51 +3692,51 @@ function BlogSection({ posts, setPosts }: { posts: any[], setPosts: any }) {
     };
 
     return (
-        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 pb-6 border-b border-slate-100">
-                <div>
-                    <h3 className="text-3xl font-black tracking-tighter uppercase flex items-center gap-4 text-[#1B263B]">
-                        <div className="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
-                            <Newspaper className="h-6 w-6 text-indigo-600" />
+        <div className="space-y-5 sm:space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-slate-100">
+                <div className="min-w-0">
+                    <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter uppercase flex items-center gap-3 sm:gap-4 text-[#1B263B]">
+                        <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-xl sm:rounded-2xl bg-indigo-50 flex items-center justify-center">
+                            <Newspaper className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600" />
                         </div>
-                        Blog e Conteúdo
+                        <span className="leading-tight">Blog e Conteúdo</span>
                     </h3>
-                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.4em] mt-3 ml-16">Gerencie artigos, dicas e novidades do site</p>
+                    <p className="text-[10px] sm:text-[12px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-[0.4em] mt-2 sm:mt-3 ml-12 sm:ml-16">Gerencie artigos, dicas e novidades do site</p>
                 </div>
-                <div className="flex flex-wrap gap-4">
+                <div className="flex flex-wrap gap-3 sm:gap-4 w-full sm:w-auto">
                     <button
                         onClick={() => {
                             setEditingPost(null);
                             setIsModalOpen(true);
                         }}
-                        className="bg-[#1B263B] text-white px-10 py-5 rounded-3xl text-[12px] font-black uppercase tracking-[0.2em] shadow-2xl hover:bg-indigo-600 transition-all flex items-center gap-4 group"
+                        className="w-full sm:w-auto justify-center bg-[#1B263B] text-white px-5 sm:px-10 py-3.5 sm:py-5 rounded-2xl sm:rounded-3xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-2xl hover:bg-indigo-600 transition-all flex items-center gap-3 sm:gap-4 group"
                     >
-                        <Plus className="h-5 w-5 group-hover:rotate-90 transition-transform" />
+                        <Plus className="h-4 w-4 sm:h-5 sm:w-5 group-hover:rotate-90 transition-transform" />
                         Nova Postagem
                     </button>
                 </div>
             </header>
 
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
                 {posts.map((post) => (
-                    <div key={post.id} className="bg-white rounded-[45px] border border-slate-100 shadow-sm overflow-hidden group hover:border-indigo-200 transition-all duration-500">
-                        <div className="h-56 relative overflow-hidden">
+                    <div key={post.id} className="bg-white rounded-2xl sm:rounded-3xl md:rounded-[45px] border border-slate-100 shadow-sm overflow-hidden group hover:border-indigo-200 transition-all duration-500">
+                        <div className="h-44 sm:h-56 relative overflow-hidden">
                             <img src={post.image_url || 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" alt="" />
-                            <div className="absolute top-6 left-6">
-                                <span className="bg-white/90 backdrop-blur-md text-[#1B263B] px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg">
+                            <div className="absolute top-4 left-4 sm:top-6 sm:left-6">
+                                <span className="bg-white/90 backdrop-blur-md text-[#1B263B] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-black text-[10px] uppercase tracking-wider sm:tracking-widest shadow-lg">
                                     {post.category || 'Geral'}
                                 </span>
                             </div>
                         </div>
-                        <div className="p-8 space-y-6">
-                            <h4 className="text-xl font-black text-[#1B263B] tracking-tight line-clamp-2 uppercase leading-tight min-h-[3rem] group-hover:text-indigo-600 transition-colors">
+                        <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
+                            <h4 className="text-base sm:text-lg md:text-xl font-black text-[#1B263B] tracking-tight line-clamp-2 uppercase leading-tight min-h-0 sm:min-h-[3rem] group-hover:text-indigo-600 transition-colors">
                                 {post.title}
                             </h4>
-                            <p className="text-sm text-slate-400 font-bold line-clamp-2 min-h-[2.5rem] italic">
+                            <p className="text-xs sm:text-sm text-slate-400 font-bold line-clamp-2 min-h-0 sm:min-h-[2.5rem] italic">
                                 {post.excerpt || post.content?.substring(0, 100) + '...'}
                             </p>
-                            <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+                            <div className="flex items-center justify-between pt-4 sm:pt-6 border-t border-slate-50">
                                 <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">
                                     {new Date(post.created_at).toLocaleDateString()}
                                 </span>
@@ -3554,9 +3763,9 @@ function BlogSection({ posts, setPosts }: { posts: any[], setPosts: any }) {
                 ))}
 
                 {posts.length === 0 && (
-                    <div className="col-span-full py-32 text-center bg-white rounded-[60px] border border-dashed border-slate-200">
-                        <Newspaper className="h-20 w-20 text-slate-100 mx-auto mb-6" />
-                        <p className="text-slate-400 font-bold text-sm uppercase tracking-[0.3em]">Nenhuma postagem no blog ainda.</p>
+                    <div className="col-span-full py-16 sm:py-32 px-4 text-center bg-white rounded-3xl md:rounded-[60px] border border-dashed border-slate-200">
+                        <Newspaper className="h-14 w-14 sm:h-20 sm:w-20 text-slate-100 mx-auto mb-4 sm:mb-6" />
+                        <p className="text-slate-400 font-bold text-xs sm:text-sm uppercase tracking-wider sm:tracking-[0.3em]">Nenhuma postagem no blog ainda.</p>
                     </div>
                 )}
             </div>
@@ -3623,34 +3832,34 @@ function MarketingSection({ properties }: { properties: any[] }) {
     };
 
     return (
-        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <header className="pb-6 border-b border-slate-100">
-                <h3 className="text-3xl font-black tracking-tighter uppercase flex items-center gap-4 text-[#1B263B]">
-                    <div className="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
-                        <Zap className="h-6 w-6 text-indigo-600 fill-indigo-600" />
+        <div className="space-y-5 sm:space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <header className="pb-4 sm:pb-6 border-b border-slate-100">
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter uppercase flex items-center gap-3 sm:gap-4 text-[#1B263B]">
+                    <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-xl sm:rounded-2xl bg-indigo-50 flex items-center justify-center">
+                        <Zap className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600 fill-indigo-600" />
                     </div>
-                    Marketing & IA de Vendas
+                    <span className="leading-tight">Marketing & IA de Vendas</span>
                 </h3>
-                <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.4em] mt-3 ml-16">Crie artes e conteúdos profissionais para WhatsApp e Instagram</p>
+                <p className="text-[10px] sm:text-[12px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-[0.4em] mt-2 sm:mt-3 ml-12 sm:ml-16">Crie artes e conteúdos profissionais para WhatsApp e Instagram</p>
             </header>
 
-            <div className="bg-[#1B263B] p-10 rounded-[50px] shadow-2xl relative overflow-hidden group">
+            <div className="bg-[#1B263B] p-4 sm:p-6 md:p-10 rounded-3xl md:rounded-[50px] shadow-2xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-accent/20 blur-[100px] group-hover:bg-accent/30 transition-all" />
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 md:gap-8 relative z-10">
                     {/* Control Side */}
-                    <div className="lg:col-span-3 space-y-8 bg-white/5 p-8 rounded-[40px] border border-white/5 flex flex-col justify-between">
-                        <div className="space-y-8">
+                    <div className="lg:col-span-3 space-y-5 sm:space-y-8 bg-white/5 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-white/5 flex flex-col justify-between">
+                        <div className="space-y-5 sm:space-y-8">
                             <div className="inline-flex items-center gap-3 bg-accent/20 border border-white/10 px-4 py-1.5 rounded-full">
                                 <Zap className="h-4 w-4 text-accent fill-accent" />
                                 <span className="text-[10px] font-black text-white uppercase tracking-widest">IA KF IMOVEIS</span>
                             </div>
-                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase leading-none">Criar Postagem</h3>
+                            <h3 className="text-xl sm:text-2xl font-black text-white tracking-tighter uppercase leading-none">Criar Postagem</h3>
                             
                             <div className="space-y-6">
                                 <div className="space-y-2">
                                     <label className="text-[11px] font-black text-white/40 uppercase tracking-widest ml-1">Imóvel</label>
                                     <select 
-                                        className="w-full bg-[#1B263B] border border-white/10 p-5 rounded-3xl text-white font-bold text-sm outline-none focus:ring-4 focus:ring-accent/20 transition-all appearance-none"
+                                        className="w-full bg-[#1B263B] border border-white/10 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl text-white font-bold text-sm outline-none focus:ring-4 focus:ring-accent/20 transition-all appearance-none"
                                         onChange={(e) => {
                                             const prop = properties.find(p => p.id === e.target.value);
                                             setSelectedPropertyForAI(prop);
@@ -3711,14 +3920,14 @@ function MarketingSection({ properties }: { properties: any[] }) {
                         <button 
                             onClick={generateAIPitch}
                             disabled={!selectedPropertyForAI || isGenerating}
-                            className="w-full py-5 bg-white text-[#1B263B] rounded-3xl font-black text-[12px] uppercase tracking-widest hover:bg-accent hover:text-white transition-all shadow-2xl disabled:opacity-40"
+                            className="w-full py-3.5 sm:py-5 bg-white text-[#1B263B] rounded-2xl sm:rounded-3xl font-black text-[11px] sm:text-[12px] uppercase tracking-wider sm:tracking-widest hover:bg-accent hover:text-white transition-all shadow-2xl disabled:opacity-40"
                         >
                             {isGenerating ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : '🚀 Gerar Card e Texto'}
                         </button>
                     </div>
 
                     {/* Preview Side */}
-                    <div className="lg:col-span-4 flex flex-col items-center justify-center p-8 bg-black/40 rounded-[40px] border border-white/5 space-y-6">
+                    <div className="lg:col-span-4 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 bg-black/40 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-white/5 space-y-4 sm:space-y-6">
                         {selectedPropertyForAI ? (
                             <>
                                 <div 
@@ -3734,7 +3943,7 @@ function MarketingSection({ properties }: { properties: any[] }) {
                                         templateId === 'bold' && "bg-accent"
                                     )}
                                 >
-                                    <img src={selectedPropertyForAI.images?.[0] || ''} className="absolute inset-0 w-full h-full object-cover" crossOrigin="anonymous" />
+                                    <img src={selectedPropertyForAI.cover_image || selectedPropertyForAI.images?.[0] || ''} className="absolute inset-0 w-full h-full object-cover" crossOrigin="anonymous" />
                                     
                                     {templateId === 'modern' && (
                                         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent flex flex-col justify-end p-8">
@@ -3819,14 +4028,14 @@ function MarketingSection({ properties }: { properties: any[] }) {
                     </div>
 
                     {/* Content Side */}
-                    <div className="lg:col-span-5 bg-white/5 p-8 rounded-[40px] border border-white/5 flex flex-col">
-                        <h4 className="text-xl font-black text-white tracking-widest uppercase mb-8 flex items-center gap-3">
+                    <div className="lg:col-span-5 bg-white/5 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-white/5 flex flex-col">
+                        <h4 className="text-base sm:text-lg md:text-xl font-black text-white tracking-wider sm:tracking-widest uppercase mb-5 sm:mb-8 flex items-center gap-3">
                             <FileText className="h-5 w-5 text-accent" />
                             Legenda de Vendas
                         </h4>
                         {aiPitch ? (
                             <div className="flex-1 flex flex-col justify-between space-y-8 animate-in fade-in slide-in-from-right-10 duration-700">
-                                <div className="bg-[#1B263B] p-8 rounded-[35px] border border-white/5 relative group/text">
+                                <div className="bg-[#1B263B] p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl md:rounded-[35px] border border-white/5 relative group/text">
                                     <p className="text-sm text-white/80 font-medium whitespace-pre-line leading-relaxed italic pr-4 select-all">
                                         "{aiPitch}"
                                     </p>
@@ -3841,7 +4050,7 @@ function MarketingSection({ properties }: { properties: any[] }) {
                                             navigator.clipboard.writeText(aiPitch);
                                             alert('Texto copiado!');
                                         }}
-                                        className="w-full py-5 bg-accent/10 text-accent border border-accent/20 rounded-3xl text-[12px] font-black uppercase tracking-widest hover:bg-accent hover:text-white transition-all flex items-center justify-center gap-3"
+                                        className="w-full py-4 sm:py-5 bg-accent/10 text-accent border border-accent/20 rounded-2xl sm:rounded-3xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-accent hover:text-white transition-all flex items-center justify-center gap-3"
                                     >
                                         <Download className="h-4 w-4 rotate-180" /> Copiar para o WhatsApp
                                     </button>
@@ -3872,93 +4081,93 @@ function IntegracaoSection({ properties }: { properties: any[] }) {
     const feedUrl = `${baseUrl}/api/feed/zap`;
     
     return (
-        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <header className="pb-6 border-b border-slate-100">
-                <h3 className="text-3xl font-black tracking-tighter uppercase flex items-center gap-4 text-[#1B263B]">
-                    <div className="h-12 w-12 rounded-2xl bg-[#10b981]/10 flex items-center justify-center">
-                        <Globe className="h-6 w-6 text-[#10b981]" />
+        <div className="space-y-5 sm:space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <header className="pb-4 sm:pb-6 border-b border-slate-100">
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter uppercase flex items-center gap-3 sm:gap-4 text-[#1B263B]">
+                    <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-xl sm:rounded-2xl bg-[#10b981]/10 flex items-center justify-center">
+                        <Globe className="h-5 w-5 sm:h-6 sm:w-6 text-[#10b981]" />
                     </div>
-                    Integrações com Portais
+                    <span className="leading-tight">Integrações com Portais</span>
                 </h3>
-                <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.4em] mt-3 ml-16">Sincronize seus imóveis com o Zap Imóveis e VivaReal</p>
+                <p className="text-[10px] sm:text-[12px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-[0.4em] mt-2 sm:mt-3 ml-12 sm:ml-16">Sincronize seus imóveis com o Zap Imóveis e VivaReal</p>
             </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-                <div className="bg-white rounded-[60px] p-12 border border-slate-100 shadow-2xl relative overflow-hidden group">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8 max-w-5xl mx-auto">
+                <div className="bg-white rounded-3xl md:rounded-[60px] p-4 sm:p-8 md:p-12 border border-slate-100 shadow-2xl relative overflow-hidden group">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-[#10b981]/5 blur-[60px] group-hover:bg-[#10b981]/10 transition-all duration-700" />
                     
-                    <div className="flex items-center gap-6 mb-10">
-                        <div className="h-20 w-20 rounded-3xl bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:scale-110 transition-transform shadow-sm">
-                            <Zap className="h-10 w-10 text-[#10b981]" />
+                    <div className="flex items-center gap-3 sm:gap-6 mb-5 sm:mb-10">
+                        <div className="h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20 shrink-0 rounded-2xl md:rounded-3xl bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:scale-110 transition-transform shadow-sm">
+                            <Zap className="h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 text-[#10b981]" />
                         </div>
-                        <div>
-                            <h3 className="text-2xl font-black text-[#1B263B] leading-none mb-2 uppercase">Zap & VivaReal</h3>
-                            <span className="px-4 py-1.5 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-100 italic">VrSync / ZAP Active</span>
+                        <div className="min-w-0">
+                            <h3 className="text-lg sm:text-xl md:text-2xl font-black text-[#1B263B] leading-none mb-2 uppercase">Zap & VivaReal</h3>
+                            <span className="px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest border border-emerald-100 italic inline-block">VrSync / ZAP Active</span>
                         </div>
                     </div>
 
-                    <p className="text-slate-500 font-medium text-sm leading-relaxed mb-10">
+                    <p className="text-slate-500 font-medium text-xs sm:text-sm leading-relaxed mb-5 sm:mb-10">
                         O portal solicita uma URL de Feed XML para coletar seus anúncios. Utilize o link abaixo no portal do "Grupo OLX" para sincronização automática a cada 12 horas.
                     </p>
 
-                    <div className="space-y-4">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">URL do Feed XML (VrSync)</label>
-                        <div className="flex gap-2">
+                    <div className="space-y-3 sm:space-y-4">
+                        <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1">URL do Feed XML (VrSync)</label>
+                        <div className="flex flex-col sm:flex-row gap-2">
                             <input 
                                 readOnly
                                 value={feedUrl}
-                                className="flex-1 bg-slate-50 border border-slate-100 px-6 py-4 rounded-2xl font-bold text-xs text-slate-400 outline-none"
+                                className="flex-1 min-w-0 bg-slate-50 border border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-[10px] sm:text-xs text-slate-400 outline-none"
                             />
                             <button 
                                 onClick={() => {
                                     navigator.clipboard.writeText(feedUrl);
                                     alert('Link copiado! Cole no portal Zap Imóveis.');
                                 }}
-                                className="px-6 py-4 bg-[#1B263B] text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-[#10b981] transition-all whitespace-nowrap"
+                                className="w-full sm:w-auto px-5 sm:px-6 py-3.5 sm:py-4 bg-[#1B263B] text-white rounded-xl sm:rounded-2xl font-black text-[10px] uppercase tracking-wider sm:tracking-widest hover:bg-[#10b981] transition-all whitespace-nowrap"
                             >
                                 Copiar Link
                             </button>
                         </div>
                     </div>
 
-                    <div className="mt-12 pt-10 border-t border-slate-50 flex items-center justify-between">
+                    <div className="mt-6 sm:mt-10 pt-5 sm:pt-8 border-t border-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                            <Check className="h-4 w-4 text-[#10b981]" />
-                            <span className="text-[11px] font-black uppercase text-slate-400">Total: {properties.length} imóveis disponíveis</span>
+                            <Check className="h-4 w-4 text-[#10b981] shrink-0" />
+                            <span className="text-[10px] sm:text-[11px] font-black uppercase text-slate-400">Total: {properties.length} imóveis disponíveis</span>
                         </div>
-                        <Link href="/api/feed/zap" target="_blank" className="text-[10px] font-black uppercase text-[#1B263B] hover:text-[#10b981] underline decoration-wavy underline-offset-8">
+                        <Link href="/api/feed/zap" target="_blank" className="text-[10px] font-black uppercase text-[#1B263B] hover:text-[#10b981] underline decoration-wavy underline-offset-4 sm:underline-offset-8">
                             Ver Arquivo XML
                         </Link>
                     </div>
                 </div>
 
-                <div className="bg-[#1B263B] rounded-[60px] p-12 shadow-2xl relative overflow-hidden flex flex-col justify-between border border-white/5">
+                <div className="bg-[#1B263B] rounded-3xl md:rounded-[60px] p-5 sm:p-8 md:p-12 shadow-2xl relative overflow-hidden flex flex-col justify-between border border-white/5">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-[#10b981]/10 blur-[100px]" />
                     
                     <div className="relative z-10">
-                        <Star className="h-12 w-12 text-[#10b981] mb-8 animate-pulse" />
-                        <h3 className="text-3xl font-black text-white leading-tight uppercase mb-6">Cadastre uma vez,<br/><span className="text-[#10b981]">venda em dobro.</span></h3>
-                        <p className="text-white/40 font-medium text-sm leading-relaxed mb-8">
+                        <Star className="h-8 w-8 sm:h-12 sm:w-12 text-[#10b981] mb-5 sm:mb-8 animate-pulse" />
+                        <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-white leading-tight uppercase mb-4 sm:mb-6">Cadastre uma vez,<br/><span className="text-[#10b981]">venda em dobro.</span></h3>
+                        <p className="text-white/40 font-medium text-xs sm:text-sm leading-relaxed mb-5 sm:mb-8">
                             A integração via XML é a maneira mais profissional de manter seu estoque atualizado nos maiores portais do Brasil sem trabalho manual repetitivo.
                         </p>
 
-                        <div className="space-y-4">
+                        <div className="space-y-3 sm:space-y-4">
                             <div className="flex items-center gap-3 text-white/60">
-                                <div className="h-6 w-6 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black">1</div>
-                                <span className="text-[11px] font-bold uppercase tracking-wider">Acesse o CRM do Zap Imóveis</span>
+                                <div className="h-6 w-6 shrink-0 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black">1</div>
+                                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Acesse o CRM do Zap Imóveis</span>
                             </div>
                             <div className="flex items-center gap-3 text-white/60">
-                                <div className="h-6 w-6 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black">2</div>
-                                <span className="text-[11px] font-bold uppercase tracking-wider">Vá em Configurações &gt; Carga de Dados</span>
+                                <div className="h-6 w-6 shrink-0 rounded-full bg-white/5 flex items-center justify-center text-[10px] font-black">2</div>
+                                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Vá em Configurações &gt; Carga de Dados</span>
                             </div>
                             <div className="flex items-center gap-3 text-[#10b981]">
-                                <div className="h-6 w-6 rounded-full bg-[#10b981]/20 flex items-center justify-center text-[10px] font-black">3</div>
-                                <span className="text-[11px] font-bold uppercase tracking-wider">Cole o link copiado aqui ao lado</span>
+                                <div className="h-6 w-6 shrink-0 rounded-full bg-[#10b981]/20 flex items-center justify-center text-[10px] font-black">3</div>
+                                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Cole o link copiado aqui ao lado</span>
                             </div>
                         </div>
                     </div>
 
-                    <div className="pt-8 text-[9px] font-black text-white/20 uppercase tracking-[0.5em]">KF Network Integration Service</div>
+                    <div className="pt-6 sm:pt-8 text-[8px] sm:text-[9px] font-black text-white/20 uppercase tracking-[0.3em] sm:tracking-[0.5em]">KF Network Integration Service</div>
                 </div>
             </div>
         </div>
@@ -4024,97 +4233,97 @@ function NewsPostModal({ post, onClose, onUpdate }: { post: any, onClose: () => 
     };
 
     return (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-2.5 sm:p-4">
             <div className="absolute inset-0 bg-[#1B263B]/80 backdrop-blur-md" onClick={onClose} />
-            <div className="relative bg-white w-full max-w-4xl rounded-[50px] shadow-2xl overflow-hidden animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
-                <div className="p-10 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
-                    <div>
-                        <h3 className="text-3xl font-black text-[#1B263B] tracking-tighter uppercase">{post ? 'Editar Postagem' : 'Nova Postagem'}</h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Crie conteúdo relevante para seu público</p>
+            <div className="relative bg-white w-full max-w-4xl rounded-3xl md:rounded-[50px] shadow-2xl overflow-hidden animate-in zoom-in duration-300 max-h-[94dvh] overflow-y-auto">
+                <div className="p-4 sm:p-6 md:p-10 border-b border-slate-100 flex justify-between items-center gap-3 sticky top-0 bg-white z-10">
+                    <div className="min-w-0">
+                        <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-[#1B263B] tracking-tighter uppercase">{post ? 'Editar Postagem' : 'Nova Postagem'}</h3>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest mt-1">Crie conteúdo relevante para seu público</p>
                     </div>
-                    <button onClick={onClose} className="h-12 w-12 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 hover:text-red-500 transition-all">
-                        <X className="h-6 w-6" />
+                    <button onClick={onClose} aria-label="Fechar" className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 bg-slate-50 rounded-xl sm:rounded-2xl flex items-center justify-center text-slate-400 hover:text-red-500 transition-all">
+                        <X className="h-5 w-5 sm:h-6 sm:w-6" />
                     </button>
                 </div>
 
-                <div className="px-10 py-6 bg-indigo-50/50 border-b border-indigo-100 flex gap-4 items-end">
-                    <div className="flex-1 space-y-2">
-                        <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-2">Importar conteúdo de link externo (Real Time)</label>
+                <div className="px-4 sm:px-6 md:px-10 py-4 sm:py-6 bg-indigo-50/50 border-b border-indigo-100 flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-end">
+                    <div className="flex-1 min-w-0 space-y-2">
+                        <label className="text-[10px] font-black text-indigo-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Importar conteúdo de link externo (Real Time)</label>
                         <div className="relative">
                             <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-300" />
                             <input
                                 value={importUrl}
                                 onChange={(e) => setImportUrl(e.target.value)}
                                 placeholder="Cole o link da notícia aqui (ex: G1, Portais...)"
-                                className="w-full bg-white border border-indigo-100 p-4 pl-12 rounded-2xl font-bold text-xs outline-none focus:ring-4 focus:ring-indigo-500/10"
+                                className="w-full bg-white border border-indigo-100 p-3.5 sm:p-4 pl-11 sm:pl-12 rounded-xl sm:rounded-2xl font-bold text-base sm:text-xs outline-none focus:ring-4 focus:ring-indigo-500/10"
                             />
                         </div>
                     </div>
                     <button
                         onClick={handleExtract}
                         disabled={isExtracting || !importUrl}
-                        className="bg-indigo-600 text-white px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#1B263B] transition-all disabled:opacity-40 flex items-center gap-2 shadow-lg shadow-indigo-200"
+                        className="w-full sm:w-auto justify-center bg-indigo-600 text-white px-5 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-[10px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-[#1B263B] transition-all disabled:opacity-40 flex items-center gap-2 shadow-lg shadow-indigo-200"
                     >
                         {isExtracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
                         {isExtracting ? 'Extraindo...' : 'Extrair Dados'}
                     </button>
                 </div>
 
-                <div className="p-10 grid grid-cols-1 lg:grid-cols-2 gap-10">
-                    <div className="space-y-6">
+                <div className="p-4 sm:p-6 md:p-10 grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-8 md:gap-10">
+                    <div className="space-y-4 sm:space-y-6">
                         <div className="space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Título do Artigo</label>
+                            <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Título do Artigo</label>
                             <input
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-100 p-6 rounded-3xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
+                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
                                 placeholder="Ex: Por que investir em Praia Grande agora?"
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Resumo (opcional)</label>
+                            <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Resumo (opcional)</label>
                             <textarea
                                 value={excerpt}
                                 onChange={(e) => setExcerpt(e.target.value)}
                                 rows={3}
-                                className="w-full bg-slate-50 border border-slate-100 p-6 rounded-3xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 resize-none"
+                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 resize-none"
                                 placeholder="Uma breve descrição que aparece na listagem..."
                             />
                         </div>
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">URL da Imagem</label>
+                                <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">URL da Imagem</label>
                                 <input
                                     value={imageUrl}
                                     onChange={(e) => setImageUrl(e.target.value)}
-                                    className="w-full bg-slate-50 border border-slate-100 p-6 rounded-3xl font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
+                                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-3xl font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10"
                                     placeholder="https://..."
                                 />
                             </div>
                         </div>
                     </div>
 
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-6">
                         <div className="space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Conteúdo do Artigo (Markdown/HTML)</label>
+                            <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Conteúdo do Artigo (Markdown/HTML)</label>
                             <textarea
                                 value={content}
                                 onChange={(e) => setContent(e.target.value)}
                                 rows={10}
-                                className="w-full h-[350px] bg-slate-50 border border-slate-100 p-8 rounded-[40px] font-medium text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 resize-none leading-relaxed"
+                                className="w-full h-[240px] sm:h-[350px] bg-slate-50 border border-slate-100 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl md:rounded-[40px] font-medium text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 resize-none leading-relaxed"
                                 placeholder="Escreva seu artigo aqui..."
                             />
                         </div>
                     </div>
                 </div>
 
-                <div className="p-10 bg-slate-50 border-t border-slate-100 flex gap-4">
-                    <button onClick={onClose} className="flex-1 px-8 py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest text-slate-400 hover:text-[#1B263B] transition-all">Cancelar</button>
+                <div className="p-4 sm:p-6 md:p-10 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row gap-3 sm:gap-4">
+                    <button onClick={onClose} className="flex-1 px-5 sm:px-8 py-3.5 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest text-slate-400 hover:text-[#1B263B] transition-all">Cancelar</button>
                     <button
                         disabled={isSaving}
                         onClick={handleSave}
-                        className="flex-[2] bg-[#1B263B] text-white px-8 py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-indigo-600 shadow-xl shadow-[#1B263B]/20 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
+                        className="flex-[2] bg-[#1B263B] text-white px-5 sm:px-8 py-3.5 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-indigo-600 shadow-xl shadow-[#1B263B]/20 transition-all flex items-center justify-center gap-3 sm:gap-4 disabled:opacity-50"
                     >
                         {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck className="h-5 w-5" />}
                         {isSaving ? 'Processando...' : 'Publicar Artigo'}
@@ -4128,7 +4337,7 @@ function NewsPostModal({ post, onClose, onUpdate }: { post: any, onClose: () => 
 export default function AdminDashboard() {
     return (
         <Suspense fallback={
-            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+            <div className="min-h-screen bg-slate-50 dark:bg-[#0b1120] flex items-center justify-center">
                 <Loader2 className="h-12 w-12 text-[#10b981] animate-spin" />
             </div>
         }>
@@ -4266,12 +4475,12 @@ function SpecsConfigSection() {
     }
 
     return (
-        <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <header className="flex justify-between items-center bg-white p-10 rounded-[40px] border border-slate-100 shadow-sm relative overflow-hidden">
+        <div className="space-y-5 sm:space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <header className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white p-4 sm:p-8 md:p-10 rounded-2xl sm:rounded-3xl md:rounded-[40px] border border-slate-100 shadow-sm relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50/50 blur-[100px] -z-10" />
-                <div>
-                    <h3 className="text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Atributos dos Imóveis</h3>
-                    <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest text-left">Configure os ícones e informações que aparecem nos cards e detalhes</p>
+                <div className="min-w-0">
+                    <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-[#1B263B] tracking-tighter uppercase mb-2">Atributos dos Imóveis</h3>
+                    <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-left">Configure os ícones e informações que aparecem nos cards e detalhes</p>
                 </div>
                 <button
                     onClick={() => {
@@ -4279,43 +4488,43 @@ function SpecsConfigSection() {
                         setFormData({ label: '', field: 'rooms', icon: 'Bed', color: 'text-blue-500', suffix: '' });
                         setIsModalOpen(true);
                     }}
-                    className="flex items-center gap-3 bg-[#1B263B] text-white px-8 py-4 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group"
+                    className="w-full sm:w-auto shrink-0 flex items-center justify-center gap-3 bg-[#1B263B] text-white px-5 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group"
                 >
                     <Plus className="h-4 w-4" />
                     Adicionar Atributo
                 </button>
             </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-8">
                 {specs.map((spec) => {
                     const IconComp = ICON_MAP[spec.icon] || Info;
                     return (
-                        <div key={spec.id} className="bg-white p-10 rounded-[50px] border border-slate-100 shadow-sm hover:shadow-2xl transition-all duration-500 flex flex-col items-center text-center gap-6 group relative translate-y-0 hover:-translate-y-2">
-                             <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                        <div key={spec.id} className="bg-white p-4 sm:p-8 md:p-10 rounded-2xl sm:rounded-3xl md:rounded-[50px] border border-slate-100 shadow-sm hover:shadow-2xl transition-all duration-500 flex flex-col items-center text-center gap-3 sm:gap-6 group relative translate-y-0 sm:hover:-translate-y-2">
+                             <div className="absolute top-2 right-2 sm:top-4 sm:right-4 flex gap-1.5 sm:gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
                                 <button 
                                     onClick={() => {
                                         setEditingSpec(spec);
                                         setFormData({ label: spec.label, field: spec.field, icon: spec.icon, color: spec.color, suffix: spec.suffix || '' });
                                         setIsModalOpen(true);
                                     }}
-                                    className="h-8 w-8 rounded-xl bg-slate-50 text-slate-400 hover:bg-indigo-600 hover:text-white flex items-center justify-center transition-all"
+                                    className="h-9 w-9 sm:h-8 sm:w-8 rounded-xl bg-slate-50 text-slate-400 hover:bg-indigo-600 hover:text-white flex items-center justify-center transition-all"
                                 >
                                     <Edit2 className="h-4 w-4" />
                                 </button>
                                 <button 
                                     onClick={() => handleDelete(spec.id)}
-                                    className="h-8 w-8 rounded-xl bg-slate-50 text-slate-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all"
+                                    className="h-9 w-9 sm:h-8 sm:w-8 rounded-xl bg-slate-50 text-slate-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </button>
                             </div>
                             
-                            <div className={clsx("h-16 w-16 rounded-3xl flex items-center justify-center shadow-inner mb-2", spec.color.replace('text-', 'bg-') + '/10')}>
-                                <IconComp className={clsx("h-8 w-8", spec.color)} />
+                            <div className={clsx("h-12 w-12 sm:h-16 sm:w-16 rounded-2xl sm:rounded-3xl flex items-center justify-center shadow-inner mt-4 sm:mt-0 sm:mb-2", spec.color.replace('text-', 'bg-') + '/10')}>
+                                <IconComp className={clsx("h-6 w-6 sm:h-8 sm:w-8", spec.color)} />
                             </div>
-                            <div>
-                                <p className="text-[10px] font-black text-slate-300 tracking-[0.3em] mb-1 uppercase">{spec.label}</p>
-                                <p className="text-sm font-black text-[#1B263B] uppercase tracking-tighter">Campo: <span className="text-slate-400">{spec.field}</span></p>
+                            <div className="min-w-0">
+                                <p className="text-[9px] sm:text-[10px] font-black text-slate-300 tracking-wider sm:tracking-[0.3em] mb-1 uppercase truncate">{spec.label}</p>
+                                <p className="text-[11px] sm:text-sm font-black text-[#1B263B] uppercase tracking-tighter break-words">Campo: <span className="text-slate-400">{spec.field}</span></p>
                             </div>
                         </div>
                     );
@@ -4323,41 +4532,41 @@ function SpecsConfigSection() {
             </div>
 
             {isModalOpen && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 sm:p-12">
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 md:p-12">
                     <div className="absolute inset-0 bg-[#1B263B]/80 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
-                    <div className="bg-white w-full max-w-lg rounded-[50px] shadow-2xl relative z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-300">
-                        <div className="p-10 border-b border-slate-50 flex justify-between items-center">
-                            <div>
-                                <h2 className="text-2xl font-black tracking-tighter uppercase">
+                    <div className="bg-white w-full max-w-lg max-h-[92dvh] rounded-3xl md:rounded-[50px] shadow-2xl relative z-10 overflow-y-auto animate-in fade-in zoom-in-95 duration-300">
+                        <div className="p-4 sm:p-8 md:p-10 border-b border-slate-50 flex justify-between items-center gap-3">
+                            <div className="min-w-0">
+                                <h2 className="text-lg sm:text-2xl font-black tracking-tighter uppercase">
                                     {editingSpec ? 'Editar Atributo' : 'Novo Atributo'}
                                 </h2>
-                                <p className="text-slate-400 font-bold text-[10px] uppercase tracking-[0.3em] mt-1 text-left">
+                                <p className="text-slate-400 font-bold text-[10px] uppercase tracking-wider sm:tracking-[0.3em] mt-1 text-left">
                                     Configure como a informação será exibida
                                 </p>
                             </div>
-                            <button onClick={() => setIsModalOpen(false)} className="h-10 w-10 rounded-xl bg-slate-50 text-slate-300 flex items-center justify-center hover:text-red-500">
+                            <button onClick={() => setIsModalOpen(false)} aria-label="Fechar" className="h-10 w-10 shrink-0 rounded-xl bg-slate-50 text-slate-300 flex items-center justify-center hover:text-red-500">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
-                        <form onSubmit={handleAddOrEdit} className="p-10 space-y-6">
-                            <div className="space-y-4 text-left">
-                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block">Rótulo Exibido (Label)</label>
+                        <form onSubmit={handleAddOrEdit} className="p-4 sm:p-8 md:p-10 space-y-5 sm:space-y-6">
+                            <div className="space-y-2 sm:space-y-4 text-left">
+                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block">Rótulo Exibido (Label)</label>
                                 <input
                                     required
                                     type="text"
                                     placeholder="Ex: Dormitórios, Área, Suítes"
-                                    className="w-full bg-slate-50 border border-slate-100 p-5 rounded-[24px] font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-[24px] font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
                                     value={formData.label}
                                     onChange={e => setFormData({ ...formData, label: e.target.value })}
                                 />
                             </div>
                             
-                            <div className="grid grid-cols-2 gap-6">
-                                <div className="space-y-4 text-left">
-                                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Campo de Dados MySQL</label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                                <div className="space-y-2 sm:space-y-4 text-left">
+                                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Campo de Dados MySQL</label>
                                     <input
                                         list="available-fields"
-                                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-[24px] font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-[24px] font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
                                         value={formData.field}
                                         onChange={e => setFormData({ ...formData, field: e.target.value })}
                                         placeholder="Digite ou selecione o campo..."
@@ -4365,15 +4574,15 @@ function SpecsConfigSection() {
                                     <datalist id="available-fields">
                                         {AVAILABLE_FIELDS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
                                     </datalist>
-                                    <p className="text-[9px] font-bold text-slate-400 px-2 leading-relaxed">
+                                    <p className="text-[9px] font-bold text-slate-400 px-1 sm:px-2 leading-relaxed">
                                         * Esse deve ser o nome exato da coluna no seu Banco de Dados (ex: `iptu`, `condominio`, `area`). Caso informe um campo que não existe na tabela, ao cadastrar um novo imóvel você não poderá salvar esse valor. 
                                     </p>
                                 </div>
-                                <div className="space-y-4 text-left">
+                                <div className="space-y-2 sm:space-y-4 text-left">
 
-                                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Ícone</label>
+                                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Ícone</label>
                                     <select
-                                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-[24px] font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-[24px] font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
                                         value={formData.icon}
                                         onChange={e => setFormData({ ...formData, icon: e.target.value })}
                                     >
@@ -4382,41 +4591,41 @@ function SpecsConfigSection() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-6">
-                                <div className="space-y-4 text-left">
-                                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Cor do Ícone</label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                                <div className="space-y-2 sm:space-y-4 text-left">
+                                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Cor do Ícone</label>
                                     <select
-                                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-[24px] font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-[24px] font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
                                         value={formData.color}
                                         onChange={e => setFormData({ ...formData, color: e.target.value })}
                                     >
                                         {AVAILABLE_COLORS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                                     </select>
                                 </div>
-                                <div className="space-y-4 text-left">
-                                    <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 block text-left">Sufixo (ex: m²)</label>
+                                <div className="space-y-2 sm:space-y-4 text-left">
+                                    <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 block text-left">Sufixo (ex: m²)</label>
                                     <input
                                         type="text"
                                         placeholder="Opcional"
-                                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-[24px] font-bold text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-[24px] font-bold text-base sm:text-sm outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all"
                                         value={formData.suffix}
                                         onChange={e => setFormData({ ...formData, suffix: e.target.value })}
                                     />
                                 </div>
                             </div>
 
-                            <div className="flex gap-4 pt-4">
+                            <div className="flex gap-3 sm:gap-4 pt-2 sm:pt-4">
                                 <button
                                     type="button"
                                     onClick={() => setIsModalOpen(false)}
-                                    className="flex-1 bg-slate-50 text-slate-400 p-5 rounded-[24px] font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-100 transition-all"
+                                    className="flex-1 bg-slate-50 text-slate-400 p-4 sm:p-5 rounded-xl sm:rounded-[24px] font-black text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-[0.2em] hover:bg-slate-100 transition-all"
                                 >
                                     Cancelar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={isSaving}
-                                    className="flex-3 bg-[#1B263B] text-white p-5 px-10 rounded-[24px] font-black text-xs uppercase tracking-[0.2em] hover:bg-indigo-600 transition-all shadow-xl shadow-[#1B263B]/10 disabled:opacity-50"
+                                    className="flex-[2] bg-[#1B263B] text-white p-4 sm:p-5 px-4 sm:px-10 rounded-xl sm:rounded-[24px] font-black text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-[0.2em] hover:bg-indigo-600 transition-all shadow-xl shadow-[#1B263B]/10 disabled:opacity-50"
                                 >
                                     {isSaving ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : (editingSpec ? 'Salvar Alterações' : 'Adicionar Atributo')}
                                 </button>

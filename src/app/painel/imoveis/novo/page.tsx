@@ -583,7 +583,7 @@ export default function NovoImovel() {
     };
 
     return (
-        <div className="min-h-screen bg-[#f4f7fa] flex flex-col lg:flex-row  text-[#1B263B] relative">
+        <div className="min-h-screen bg-[#f4f7fa] flex flex-col lg:flex-row text-[#1B263B] relative overflow-x-hidden">
             {/* Mobile Sidebar Overlay */}
             {isSidebarOpen && (
                 <div
@@ -593,7 +593,7 @@ export default function NovoImovel() {
             )}
 
             {/* Mobile Header */}
-            <header className="lg:hidden h-20 bg-[#1B263B] text-white flex items-center justify-between px-6 sticky top-0 z-[60] shadow-xl">
+            <header className="lg:hidden h-16 bg-[#1B263B] text-white flex items-center justify-between px-3.5 sm:px-6 sticky top-0 z-[60] shadow-xl">
                 <div className="flex items-center gap-3">
                     <div className="h-8 w-8 bg-[#10b981] rounded-lg flex items-center justify-center">
                         <Building2 className="h-5 w-5 text-white" />
@@ -602,7 +602,7 @@ export default function NovoImovel() {
                 </div>
                 <button
                     onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                    className="p-3 bg-white/5 rounded-xl border border-white/10"
+                    className="p-2.5 bg-white/5 rounded-xl border border-white/10"
                 >
                     {isSidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
                 </button>
@@ -610,10 +610,10 @@ export default function NovoImovel() {
 
             {/* Sidebar */}
             <aside className={clsx(
-                "w-72 bg-[#1B263B] text-white fixed lg:sticky top-0 h-screen z-[58] flex flex-col shadow-2xl transition-transform duration-500",
+                "w-[min(300px,86vw)] lg:w-72 bg-[#1B263B] text-white fixed lg:sticky top-0 h-[100dvh] lg:h-screen z-[58] flex flex-col shadow-2xl transition-transform duration-500",
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             )}>
-                <div className="p-8 pb-12 flex-1 overflow-y-auto custom-scrollbar">
+                <div className="p-5 sm:p-8 pb-10 sm:pb-12 flex-1 overflow-y-auto custom-scrollbar">
                     <Link href="/" className="flex items-center gap-3 mb-10 group" onClick={() => setIsSidebarOpen(false)}>
                         <div className="h-10 w-10 bg-[#10b981] rounded-xl flex items-center justify-center shadow-lg shadow-[#10b981]/20 group-hover:rotate-12 transition-transform">
                             <Building2 className="h-6 w-6 text-white" />
@@ -695,12 +695,12 @@ export default function NovoImovel() {
 
             {/* Main Content */}
             <main className="flex-1 flex flex-col min-h-[calc(100vh-80px)] lg:min-h-screen">
-                <header className="h-auto py-6 lg:h-24 bg-white border-b border-slate-100 flex items-center justify-between px-6 lg:px-12 sticky top-0 lg:top-0 z-40">
-                    <div className="flex items-center gap-4">
-                        <Link href="/painel" className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-[#1B263B] hover:bg-slate-100 transition-all group">
+                <header className="min-h-16 py-3 sm:py-4 lg:h-24 lg:py-6 bg-white border-b border-slate-100 flex items-center justify-between gap-3 px-3.5 sm:px-6 lg:px-12 sticky top-0 lg:top-0 z-40">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <Link href="/painel" className="h-10 w-10 shrink-0 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-[#1B263B] hover:bg-slate-100 transition-all group">
                             <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
                         </Link>
-                        <h1 className="text-xl font-black tracking-tighter uppercase">Novo Imóvel</h1>
+                        <h1 className="text-base sm:text-xl font-black tracking-tighter uppercase truncate">Novo Imóvel</h1>
                     </div>
 
                     <div className="flex items-center gap-6">
@@ -727,7 +727,7 @@ export default function NovoImovel() {
                             <button
                                 type="button"
                                 onClick={() => setIsAIModalOpen(true)}
-                                className="flex items-center gap-3 bg-[#1B263B] text-white px-6 py-3 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group"
+                                className="flex items-center gap-2 sm:gap-3 bg-[#1B263B] text-white px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-[10px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest hover:bg-[#10b981] transition-all shadow-xl shadow-[#10b981]/10 group whitespace-nowrap"
                             >
                                 <Zap className="h-4 w-4 fill-[#10b981] text-[#10b981] group-hover:fill-white group-hover:text-white transition-colors" />
                                 Importar com IA
@@ -736,10 +736,10 @@ export default function NovoImovel() {
                     </div>
                 </header>
 
-                <div className="p-12 max-w-5xl mx-auto w-full">
+                <div className="p-3.5 sm:p-6 lg:p-12 max-w-5xl mx-auto w-full">
                     {message && (
                         <div className={clsx(
-                            "mb-8 p-6 rounded-[30px] border flex items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-500",
+                            "mb-5 sm:mb-8 p-3.5 sm:p-6 rounded-2xl sm:rounded-[30px] border flex items-center gap-3 sm:gap-4 animate-in fade-in slide-in-from-top-4 duration-500",
                             message.type === 'success' ? "bg-emerald-50 border-emerald-100 text-emerald-800" : "bg-red-50 border-red-100 text-red-800"
                         )}>
                             {message.type === 'success' ? <CheckCircle2 className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
@@ -747,41 +747,41 @@ export default function NovoImovel() {
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
                         {/* 1. Dados Básicos */}
-                        <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
+                        <div className="bg-white rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('basic')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-slate-50 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-slate-50 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('basic') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('basic') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
                                         <Info className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase">1. Informações Básicas</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight">1. Informações Básicas</h3>
                                 </div>
                                 {openSections.includes('basic') ? <ChevronDown className="h-5 w-5 text-slate-300" /> : <ChevronRight className="h-5 w-5 text-slate-300" />}
                             </button>
 
                             {openSections.includes('basic') && (
-                                <div className="p-10 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Código de Referência <span className="text-red-500">*</span></label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Código de Referência <span className="text-red-500">*</span></label>
                                             <input
                                                 required
                                                 type="text"
                                                 placeholder="Ex: RF123"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-black text-sm text-[#1B263B] shadow-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all uppercase"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-black text-base sm:text-sm text-[#1B263B] shadow-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all uppercase"
                                                 value={formData.reference_id}
                                                 onChange={e => setFormData({ ...formData, reference_id: e.target.value.toUpperCase() })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Status do Imóvel</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Status do Imóvel</label>
                                             <select
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
                                                 value={formData.status}
                                                 onChange={e => setFormData({ ...formData, status: e.target.value })}
                                             >
@@ -794,12 +794,12 @@ export default function NovoImovel() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Destaque na Home</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Destaque na Home</label>
                                             <button
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, is_featured: !formData.is_featured })}
                                                 className={clsx(
-                                                    "w-full flex items-center justify-between p-5 rounded-2xl font-bold text-sm transition-all h-[62px]",
+                                                    "w-full flex items-center justify-between p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm transition-all h-[54px] sm:h-[62px]",
                                                     formData.is_featured ? "bg-[#10b981] text-white shadow-lg shadow-[#10b981]/20" : "bg-slate-50 border border-slate-100 text-slate-400 hover:bg-slate-100"
                                                 )}
                                             >
@@ -812,12 +812,12 @@ export default function NovoImovel() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">É um Lançamento?</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">É um Lançamento?</label>
                                             <button
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, is_launch: !formData.is_launch })}
                                                 className={clsx(
-                                                    "w-full flex items-center justify-between p-5 rounded-2xl font-bold text-sm transition-all h-[62px]",
+                                                    "w-full flex items-center justify-between p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm transition-all h-[54px] sm:h-[62px]",
                                                     formData.is_launch ? "bg-accent text-white shadow-lg shadow-accent/20" : "bg-slate-50 border border-slate-100 text-slate-400 hover:bg-slate-100"
                                                 )}
                                             >
@@ -830,9 +830,9 @@ export default function NovoImovel() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Tipo de Negócio</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Tipo de Negócio</label>
                                             <select
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
                                                 value={formData.type}
                                                 onChange={e => setFormData({ ...formData, type: e.target.value })}
                                             >
@@ -842,10 +842,10 @@ export default function NovoImovel() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Categoria do Imóvel</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Categoria do Imóvel</label>
                                             <select
                                                 required
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
                                                 value={formData.category}
                                                 onChange={e => setFormData({ ...formData, category: e.target.value })}
                                             >
@@ -863,9 +863,9 @@ export default function NovoImovel() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Subtipo do Imóvel</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Subtipo do Imóvel</label>
                                             <select
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all appearance-none"
                                                 value={formData.subtype}
                                                 onChange={e => setFormData({ ...formData, subtype: e.target.value })}
                                             >
@@ -888,7 +888,7 @@ export default function NovoImovel() {
 
 
                                         <div className="space-y-2 md:col-span-2 lg:col-span-4 relative">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Título do Anúncio (Nome do Imóvel) <span className="text-red-500">*</span></label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Título do Anúncio (Nome do Imóvel) <span className="text-red-500">*</span></label>
                                             
                                             <SEOTitleAssistant 
                                                 title={formData.title} 
@@ -903,7 +903,7 @@ export default function NovoImovel() {
                                                 onFocus={() => setIsTitleFocused(true)}
                                                 onBlur={() => setIsTitleFocused(false)}
                                                 placeholder="Ex: Apartamento de Luxo com Vista para o Mar"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all text-[#1B263B]"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all text-[#1B263B]"
                                                 value={formData.title}
                                                 onChange={e => setFormData({ ...formData, title: e.target.value })}
                                             />
@@ -911,7 +911,7 @@ export default function NovoImovel() {
 
                                          <div className="space-y-2 md:col-span-2 lg:col-span-4 relative">
                                             <div className="flex justify-between items-center mb-2 ml-2">
-                                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Descrição Detalhada do Imóvel</label>
+                                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Descrição Detalhada do Imóvel</label>
                                             </div>
 
                                             <SEODescriptionAssistant 
@@ -938,7 +938,7 @@ export default function NovoImovel() {
                                                 onFocus={() => setIsDescriptionFocused(true)}
                                                 onBlur={() => setIsDescriptionFocused(false)}
                                                 placeholder="Descreva as principais características, acabamentos e diferenciais do imóvel..."
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none text-[#1B263B]"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none text-[#1B263B]"
                                                 value={formData.description}
                                                 onChange={e => setFormData({ ...formData, description: e.target.value })}
                                             />
@@ -949,27 +949,27 @@ export default function NovoImovel() {
                         </div>
 
                         {/* 2. Fotos e Vídeo */}
-                        <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
+                        <div className="bg-white rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('media')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-slate-50 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-slate-50 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('media') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('media') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
                                         <ImageIcon className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase">2. Fotos e Vídeo</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight">2. Fotos e Vídeo</h3>
                                 </div>
                                 {openSections.includes('media') ? <ChevronDown className="h-5 w-5 text-slate-300" /> : <ChevronRight className="h-5 w-5 text-slate-300" />}
                             </button>
 
                             {openSections.includes('media') && (
-                                <div className="p-10 pt-0 space-y-10 animate-in fade-in slide-in-from-top-2 duration-300">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-10 animate-in fade-in slide-in-from-top-2 duration-300">
                                     <div className="space-y-8">
                                         {/* Fotos */}
                                         <div className="space-y-4">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Galeria de Fotos (Upload e Ordenação)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Galeria de Fotos (Upload e Ordenação)</label>
                                             <div className="flex gap-4">
                                                 <input
                                                     type="file"
@@ -1012,7 +1012,7 @@ export default function NovoImovel() {
                                                 />
                                                 <label
                                                     htmlFor="property-upload"
-                                                    className="flex-1 bg-slate-50 border-2 border-dashed border-slate-100 p-8 rounded-3xl font-black text-sm text-slate-400 uppercase tracking-widest cursor-pointer hover:bg-[#10b981]/5 hover:border-[#10b981]/30 hover:text-[#10b981] transition-all flex flex-col items-center justify-center gap-4"
+                                                    className="flex-1 bg-slate-50 border-2 border-dashed border-slate-100 p-5 sm:p-8 rounded-2xl sm:rounded-3xl font-black text-[11px] sm:text-sm text-slate-400 uppercase tracking-wider sm:tracking-widest cursor-pointer hover:bg-[#10b981]/5 hover:border-[#10b981]/30 hover:text-[#10b981] transition-all flex flex-col items-center justify-center text-center gap-3 sm:gap-4"
                                                 >
                                                     <div className="h-12 w-12 rounded-2xl bg-[#10b981]/10 flex items-center justify-center">
                                                         <Upload className="h-6 w-6 text-[#10b981]" />
@@ -1021,7 +1021,7 @@ export default function NovoImovel() {
                                                 </label>
                                             </div>
 
-                                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 mt-4 sm:mt-6">
                                                 {formData.images.map((url, index) => (
                                                     <div key={url}
                                                         draggable
@@ -1051,7 +1051,7 @@ export default function NovoImovel() {
                                                         )}
                                                     >
                                                         <img src={url} alt={`Preview ${index}`} className="w-full h-full object-cover pointer-events-none" />
-                                                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 flex justify-between items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2.5 sm:p-4 flex justify-between items-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => {
@@ -1071,13 +1071,13 @@ export default function NovoImovel() {
 
                                         {/* Vídeo */}
                                         <div className="space-y-4 pt-6 border-t border-slate-50">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Vídeo do Imóvel (Link YouTube/Vimeo)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Vídeo do Imóvel (Link YouTube/Vimeo)</label>
                                             <div className="relative">
                                                 <Play className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
                                                 <input
                                                     type="url"
                                                     placeholder="https://youtube.com/watch?v=..."
-                                                    className="w-full bg-slate-50 border border-slate-100 p-5 pl-12 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 pl-11 sm:pl-12 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                     value={formData.video_url}
                                                     onChange={e => setFormData({ ...formData, video_url: e.target.value })}
                                                 />
@@ -1089,120 +1089,120 @@ export default function NovoImovel() {
                         </div>
 
                         {/* 3. Localização Detalhada */}
-                        <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
+                        <div className="bg-white rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('location')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-slate-50 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-slate-50 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('location') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('location') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
                                         <MapPin className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase">3. Localização Detalhada</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight">3. Localização Detalhada</h3>
                                 </div>
                                 {openSections.includes('location') ? <ChevronDown className="h-5 w-5 text-slate-300" /> : <ChevronRight className="h-5 w-5 text-slate-300" />}
                             </button>
 
                             {openSections.includes('location') && (
-                                <div className="p-10 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
                                         <div className="space-y-2 lg:col-span-1">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">CEP</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">CEP</label>
                                             <input
                                                 type="text"
                                                 placeholder="00000-000"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all font-mono"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all font-mono"
                                                 value={formData.cep}
                                                 onChange={e => handleCEPChange(e.target.value)}
                                             />
                                         </div>
                                         <div className="space-y-2 lg:col-span-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Endereço (Rua/Av)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Endereço (Rua/Av)</label>
                                             <input
                                                 type="text"
                                                 placeholder="Nome da rua ou avenida"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.address}
                                                 onChange={e => setFormData({ ...formData, address: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Número</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Número</label>
                                             <input
                                                 type="text"
                                                 placeholder="123"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.address_number}
                                                 onChange={e => setFormData({ ...formData, address_number: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Complemento</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Complemento</label>
                                             <input
                                                 type="text"
                                                 placeholder="Apto, Sala, etc"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.complement}
                                                 onChange={e => setFormData({ ...formData, complement: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Bairro</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Bairro</label>
                                             <input
                                                 type="text"
                                                 placeholder="Bairro"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.neighborhood}
                                                 onChange={e => setFormData({ ...formData, neighborhood: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Cidade</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Cidade</label>
                                             <input
                                                 type="text"
                                                 placeholder="Cidade"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.city}
                                                 onChange={e => setFormData({ ...formData, city: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Estado</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Estado</label>
                                             <input
                                                 type="text"
                                                 placeholder="UF"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.state}
                                                 onChange={e => setFormData({ ...formData, state: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2 lg:col-span-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Nome do Condomínio</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Nome do Condomínio</label>
                                             <input
                                                 type="text"
                                                 placeholder="Edifício / Condomínio"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.condo_name}
                                                 onChange={e => setFormData({ ...formData, condo_name: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Bloco</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Bloco</label>
                                             <input
                                                 type="text"
                                                 placeholder="Bloco"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.block}
                                                 onChange={e => setFormData({ ...formData, block: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Unidade/AP</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Unidade/AP</label>
                                             <input
                                                 type="text"
                                                 placeholder="Nº Unidade"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.unit}
                                                 onChange={e => setFormData({ ...formData, unit: e.target.value })}
                                             />
@@ -1213,40 +1213,40 @@ export default function NovoImovel() {
                         </div>
 
                         {/* 4. Características Técnicas */}
-                        <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
+                        <div className="bg-white rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('technical')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-slate-50 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-slate-50 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('technical') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('technical') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
                                         <Layers className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase">4. Características Técnicas</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight">4. Características Técnicas</h3>
                                 </div>
                                 {openSections.includes('technical') ? <ChevronDown className="h-5 w-5 text-slate-300" /> : <ChevronRight className="h-5 w-5 text-slate-300" />}
                             </button>
 
                             {openSections.includes('technical') && (
-                                <div className="p-10 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Região</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Região</label>
                                             <input
                                                 type="text"
                                                 placeholder="Ex: Zona Norte"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.region}
                                                 onChange={e => setFormData({ ...formData, region: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Andar</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Andar</label>
                                             <input
                                                 type="text"
                                                 placeholder="Ex: 5º"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.floor}
                                                 onChange={e => setFormData({ ...formData, floor: e.target.value })}
                                             />
@@ -1255,12 +1255,12 @@ export default function NovoImovel() {
                                         <div className="space-y-2">
                                             <div className="flex items-center gap-2 ml-2">
                                                 <Bed className="h-3.5 w-3.5 text-slate-400" />
-                                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Dormitórios</label>
+                                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Dormitórios</label>
                                             </div>
                                             <input
                                                 type="number"
                                                 min="0"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.rooms}
                                                 onChange={e => setFormData({ ...formData, rooms: Number(e.target.value) })}
                                             />
@@ -1269,13 +1269,13 @@ export default function NovoImovel() {
                                         <div className="space-y-2">
                                             <div className="flex items-center gap-2 ml-2">
                                                 <BedDouble className="h-3.5 w-3.5 text-slate-400" />
-                                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Suítes <span className="text-red-500">*</span></label>
+                                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Suítes <span className="text-red-500">*</span></label>
                                             </div>
                                             <input
                                                 type="number"
                                                 min="0"
                                                 required
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.suites}
                                                 onChange={e => setFormData({ ...formData, suites: Number(e.target.value) })}
                                             />
@@ -1284,12 +1284,12 @@ export default function NovoImovel() {
                                         <div className="space-y-2">
                                             <div className="flex items-center gap-2 ml-2">
                                                 <Bath className="h-3.5 w-3.5 text-slate-400" />
-                                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Banheiros (Total)</label>
+                                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Banheiros (Total)</label>
                                             </div>
                                             <input
                                                 type="number"
                                                 min="0"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.bathrooms}
                                                 onChange={e => setFormData({ ...formData, bathrooms: Number(e.target.value) })}
                                             />
@@ -1298,12 +1298,12 @@ export default function NovoImovel() {
                                         <div className="space-y-2">
                                             <div className="flex items-center gap-2 ml-2">
                                                 <Car className="h-3.5 w-3.5 text-slate-400" />
-                                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Vagas de Garagem</label>
+                                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Vagas de Garagem</label>
                                             </div>
                                             <input
                                                 type="number"
                                                 min="0"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.parking_spaces}
                                                 onChange={e => setFormData({ ...formData, parking_spaces: Number(e.target.value) })}
                                             />
@@ -1312,12 +1312,12 @@ export default function NovoImovel() {
                                         <div className="space-y-2">
                                             <div className="flex items-center gap-2 ml-2">
                                                 <Maximize2 className="h-3.5 w-3.5 text-slate-400" />
-                                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Área Útil (m²)</label>
+                                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Área Útil (m²)</label>
                                             </div>
                                             <input
                                                 type="text"
                                                 placeholder="Ex: 85"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.area}
                                                 onChange={e => setFormData({ ...formData, area: e.target.value })}
                                             />
@@ -1326,12 +1326,12 @@ export default function NovoImovel() {
                                         <div className="space-y-2">
                                             <div className="flex items-center gap-2 ml-2">
                                                 <Maximize2 className="h-3.5 w-3.5 text-slate-400" />
-                                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">Área Total (m²)</label>
+                                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Área Total (m²)</label>
                                             </div>
                                             <input
                                                 type="text"
                                                 placeholder="Ex: 120"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.area_total}
                                                 onChange={e => setFormData({ ...formData, area_total: e.target.value })}
                                             />
@@ -1349,7 +1349,7 @@ export default function NovoImovel() {
                                                     <div className="flex items-center justify-between px-2">
                                                         <div className="flex items-center gap-2">
                                                             <IconComp className="h-3.5 w-3.5 text-slate-400" />
-                                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest">{spec.label}</label>
+                                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">{spec.label}</label>
                                                         </div>
                                                     </div>
                                                     <input
@@ -1357,7 +1357,7 @@ export default function NovoImovel() {
                                                         min={isNumeric ? "0" : undefined}
                                                         step={isNumeric ? "any" : undefined}
                                                         required
-                                                        className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                         value={(formData[spec.field as keyof typeof formData] as string | number) || ''}
                                                         onChange={e => {
                                                             const val = isNumeric ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value;
@@ -1373,93 +1373,93 @@ export default function NovoImovel() {
                         </div>
 
                         {/* 5. Condições de Pagamento */}
-                        <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
+                        <div className="bg-white rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('payment')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-slate-50 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-slate-50 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('payment') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('payment') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
                                         <CreditCard className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase">5. Financiamento e Valores</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight">5. Financiamento e Valores</h3>
                                 </div>
                                 {openSections.includes('payment') ? <ChevronDown className="h-5 w-5 text-slate-300" /> : <ChevronRight className="h-5 w-5 text-slate-300" />}
                             </button>
 
                             {openSections.includes('payment') && (
-                                <div className="p-10 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Preço de Venda (R$)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Preço de Venda (R$)</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.price}
                                                 onChange={e => setFormData({ ...formData, price: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Condomínio (R$)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Condomínio (R$)</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.condo_fee}
                                                 onChange={e => setFormData({ ...formData, condo_fee: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">IPTU (R$)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">IPTU (R$)</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.iptu}
                                                 onChange={e => setFormData({ ...formData, iptu: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Entrada (R$)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Entrada (R$)</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.down_payment}
                                                 onChange={e => setFormData({ ...formData, down_payment: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Parcela Mensal</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Parcela Mensal</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.monthly_payment}
                                                 onChange={e => setFormData({ ...formData, monthly_payment: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Balão/Chaves</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Balão/Chaves</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.keys_payment}
                                                 onChange={e => setFormData({ ...formData, keys_payment: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Saldo Devedor</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Saldo Devedor</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.financing_balance}
                                                 onChange={e => setFormData({ ...formData, financing_balance: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Índice Correção</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Índice Correção</label>
                                             <input
                                                 type="text"
                                                 placeholder="INCC / IGPM"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.adjustment_index}
                                                 onChange={e => setFormData({ ...formData, adjustment_index: e.target.value })}
                                             />
@@ -1470,22 +1470,22 @@ export default function NovoImovel() {
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, accepts_financing: !formData.accepts_financing })}
                                                 className={clsx(
-                                                    "flex-1 flex items-center justify-between p-5 rounded-2xl font-bold text-sm transition-all",
+                                                    "flex-1 flex items-center justify-between p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm transition-all",
                                                     formData.accepts_financing ? "bg-blue-500 text-white shadow-lg" : "bg-slate-50 text-slate-400"
                                                 )}
                                             >
-                                                <span className="uppercase tracking-widest text-[11px]">Financiamento</span>
+                                                <span className="uppercase tracking-wider sm:tracking-widest text-[10px] sm:text-[11px]">Financiamento</span>
                                                 <span>{formData.accepts_financing ? 'SIM' : 'NÃO'}</span>
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, accepts_exchange: !formData.accepts_exchange })}
                                                 className={clsx(
-                                                    "flex-1 flex items-center justify-between p-5 rounded-2xl font-bold text-sm transition-all",
+                                                    "flex-1 flex items-center justify-between p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm transition-all",
                                                     formData.accepts_exchange ? "bg-purple-500 text-white shadow-lg" : "bg-slate-50 text-slate-400"
                                                 )}
                                             >
-                                                <span className="uppercase tracking-widest text-[11px]">Permuta</span>
+                                                <span className="uppercase tracking-wider sm:tracking-widest text-[10px] sm:text-[11px]">Permuta</span>
                                                 <span>{formData.accepts_exchange ? 'SIM' : 'NÃO'}</span>
                                             </button>
                                         </div>
@@ -1495,22 +1495,22 @@ export default function NovoImovel() {
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, accepts_mcmv: !formData.accepts_mcmv })}
                                                 className={clsx(
-                                                    "flex-1 flex items-center justify-between p-5 rounded-2xl font-bold text-sm transition-all",
+                                                    "flex-1 flex items-center justify-between p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm transition-all",
                                                     formData.accepts_mcmv ? "bg-emerald-500 text-white shadow-lg" : "bg-slate-50 text-slate-400"
                                                 )}
                                             >
-                                                <span className="uppercase tracking-widest text-[11px]">MCMV</span>
+                                                <span className="uppercase tracking-wider sm:tracking-widest text-[10px] sm:text-[11px]">MCMV</span>
                                                 <span>{formData.accepts_mcmv ? 'SIM' : 'NÃO'}</span>
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, accepts_direct_financing: !formData.accepts_direct_financing })}
                                                 className={clsx(
-                                                    "flex-1 flex items-center justify-between p-5 rounded-2xl font-bold text-sm transition-all",
+                                                    "flex-1 flex items-center justify-between p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm transition-all",
                                                     formData.accepts_direct_financing ? "bg-orange-500 text-white shadow-lg" : "bg-slate-50 text-slate-400"
                                                 )}
                                             >
-                                                <span className="uppercase tracking-widest text-[11px]">Direto Const.</span>
+                                                <span className="uppercase tracking-wider sm:tracking-widest text-[10px] sm:text-[11px]">Direto Const.</span>
                                                 <span>{formData.accepts_direct_financing ? 'SIM' : 'NÃO'}</span>
                                             </button>
                                         </div>
@@ -1520,28 +1520,28 @@ export default function NovoImovel() {
                         </div>
 
                         {/* 6. Comodidades e Diferenciais */}
-                        <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
+                        <div className="bg-white rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('features')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-slate-50 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-slate-50 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('features') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('features') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
                                         <Zap className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase">6. Comodidades e Diferenciais</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight">6. Comodidades e Diferenciais</h3>
                                 </div>
                                 {openSections.includes('features') ? <ChevronDown className="h-5 w-5 text-slate-300" /> : <ChevronRight className="h-5 w-5 text-slate-300" />}
                             </button>
 
                             {openSections.includes('features') && (
-                                <div className="p-10 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
                                     <div className="space-y-10">
                                         {allFeatures.map((cat) => (
                                             <div key={cat.category} className="space-y-4">
-                                                <h4 className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2 border-l-2 border-[#10b981] pl-3">{cat.category}</h4>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                                <h4 className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2 border-l-2 border-[#10b981] pl-3">{cat.category}</h4>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                                                     {cat.items.map((feature: string) => (
                                                         <button
                                                             key={feature}
@@ -1553,7 +1553,7 @@ export default function NovoImovel() {
                                                                 setFormData({ ...formData, features: newFeatures });
                                                             }}
                                                             className={clsx(
-                                                                "flex items-center justify-between p-5 rounded-2xl border transition-all font-bold text-[12px] uppercase tracking-widest text-left",
+                                                                "flex items-center justify-between gap-2 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border transition-all font-bold text-[11px] sm:text-[12px] uppercase tracking-wider sm:tracking-widest text-left",
                                                                 (formData.features as string[]).includes(feature)
                                                                     ? "bg-[#10b981] border-[#10b981] text-white shadow-lg"
                                                                     : "bg-slate-50 border-slate-100 text-slate-400 hover:bg-slate-100"
@@ -1583,28 +1583,28 @@ export default function NovoImovel() {
                         </div>
 
                         {/* 7. Controle Interno (CRM) */}
-                        <div className="bg-[#1B263B] rounded-[35px] border border-white/5 overflow-hidden shadow-2xl transition-all">
+                        <div className="bg-[#1B263B] rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-white/5 overflow-hidden shadow-2xl transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('crm')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-white/5 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-white/5 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('crm') ? 'bg-[#10b981] text-white' : 'bg-white/10 text-white/40'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('crm') ? 'bg-[#10b981] text-white' : 'bg-white/10 text-white/40'}`}>
                                         <ShieldCheck className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase text-white">7. Controle Interno / CRM</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight text-white leading-tight">7. Controle Interno / CRM</h3>
                                 </div>
                                 {openSections.includes('crm') ? <ChevronDown className="h-5 w-5 text-white/20" /> : <ChevronRight className="h-5 w-5 text-white/20" />}
                             </button>
 
                             {openSections.includes('crm') && (
-                                <div className="p-10 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300 text-white">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-top-2 duration-300 text-white">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2">Origem da Captação</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-white/40 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Origem da Captação</label>
                                             <select
-                                                className="w-full bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all appearance-none"
+                                                className="w-full bg-white/5 border border-white/10 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all appearance-none"
                                                 value={formData.marketing_source}
                                                 onChange={e => setFormData({ ...formData, marketing_source: e.target.value })}
                                             >
@@ -1616,30 +1616,30 @@ export default function NovoImovel() {
                                             </select>
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2">Captador</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-white/40 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Captador</label>
                                             <input
                                                 type="text"
                                                 placeholder="Nome do corretor"
-                                                className="w-full bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all"
+                                                className="w-full bg-white/5 border border-white/10 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all"
                                                 value={formData.capturer}
                                                 onChange={e => setFormData({ ...formData, capturer: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2">Local das Chaves</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-white/40 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Local das Chaves</label>
                                             <input
                                                 type="text"
                                                 placeholder="Ex: No escritório"
-                                                className="w-full bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all"
+                                                className="w-full bg-white/5 border border-white/10 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all"
                                                 value={formData.keys_location}
                                                 onChange={e => setFormData({ ...formData, keys_location: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2 lg:col-span-4">
-                                            <label className="text-[12px] font-black text-white/40 uppercase tracking-widest ml-2">Observações Internas (Privado)</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-white/40 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Observações Internas (Privado)</label>
                                             <textarea
                                                 rows={3}
-                                                className="w-full bg-white/5 border border-white/10 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all resize-none"
+                                                className="w-full bg-white/5 border border-white/10 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/40 transition-all resize-none"
                                                 value={formData.observations}
                                                 onChange={e => setFormData({ ...formData, observations: e.target.value })}
                                             />
@@ -1650,38 +1650,38 @@ export default function NovoImovel() {
                         </div>
 
                         {/* 8. Dados do Proprietário */}
-                        <div className="bg-white rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
+                        <div className="bg-white rounded-2xl sm:rounded-3xl lg:rounded-[35px] border border-slate-100 overflow-hidden shadow-sm transition-all">
                             <button
                                 type="button"
                                 onClick={() => toggleSection('owner')}
-                                className="w-full flex items-center justify-between p-8 hover:bg-slate-50 transition-all group"
+                                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 lg:p-8 hover:bg-slate-50 transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all ${openSections.includes('owner') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                    <div className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl flex items-center justify-center transition-all ${openSections.includes('owner') ? 'bg-[#10b981] text-white' : 'bg-slate-100 text-slate-400'}`}>
                                         <Users className="h-5 w-5" />
                                     </div>
-                                    <h3 className="text-lg font-black tracking-tighter uppercase">8. Dados do Proprietário</h3>
+                                    <h3 className="text-[13px] sm:text-base lg:text-lg font-black tracking-tighter uppercase leading-tight">8. Dados do Proprietário</h3>
                                 </div>
                                 {openSections.includes('owner') ? <ChevronDown className="h-5 w-5 text-slate-300" /> : <ChevronRight className="h-5 w-5 text-slate-300" />}
                             </button>
 
                             {openSections.includes('owner') && (
-                                <div className="p-10 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                                <div className="p-4 sm:p-6 lg:p-10 pt-0 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
                                         <div className="space-y-2 lg:col-span-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Nome do Dono</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Nome do Dono</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.owner_name}
                                                 onChange={e => setFormData({ ...formData, owner_name: e.target.value })}
                                             />
                                         </div>
                                         <div className="space-y-2 lg:col-span-2">
-                                            <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Contato</label>
+                                            <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Contato</label>
                                             <input
                                                 type="text"
-                                                className="w-full bg-slate-50 border border-slate-100 p-5 rounded-2xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                                                className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                                                 value={formData.owner_contact}
                                                 onChange={e => setFormData({ ...formData, owner_contact: e.target.value })}
                                             />
@@ -1692,14 +1692,14 @@ export default function NovoImovel() {
                         </div>
 
                         {/* Botões de Ação */}
-                        <div className="flex items-center justify-end gap-6 pt-10 pb-20">
-                            <Link href="/painel/imoveis">
-                                <button type="button" className="px-10 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-white transition-all">Descartar</button>
+                        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 sm:gap-6 pt-6 sm:pt-10 pb-10 sm:pb-20">
+                            <Link href="/painel/imoveis" className="w-full sm:w-auto">
+                                <button type="button" className="w-full sm:w-auto px-5 sm:px-10 py-4 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] text-slate-400 hover:bg-white transition-all">Descartar</button>
                             </Link>
                             <button
                                 disabled={isLoading}
                                 type="submit"
-                                className="bg-[#1B263B] text-white px-12 py-5 rounded-2xl text-[12px] font-black uppercase tracking-[0.2em] shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-4 disabled:opacity-50"
+                                className="w-full sm:w-auto justify-center bg-[#1B263B] text-white px-6 sm:px-12 py-4 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-[0.2em] shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 sm:gap-4 disabled:opacity-50"
                             >
                                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4 text-[#10b981]" />}
                                 {isLoading ? 'SALVANDO...' : 'CADASTRAR IMÓVEL'}
@@ -1711,46 +1711,46 @@ export default function NovoImovel() {
 
             {/* AI Magic Modal */}
             {isAIModalOpen && (
-                <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[150] flex items-center justify-center p-6 animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-2xl rounded-[40px] overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-500">
-                        <div className="p-10 space-y-8">
+                <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[150] flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in duration-300 overflow-y-auto">
+                    <div className="bg-white w-full max-w-2xl max-h-[94dvh] overflow-y-auto rounded-2xl sm:rounded-3xl md:rounded-[40px] shadow-2xl relative animate-in zoom-in-95 duration-500">
+                        <div className="p-4 sm:p-7 md:p-10 space-y-5 sm:space-y-8">
                             <div className="flex items-center gap-4">
-                                <div className="h-12 w-12 rounded-2xl bg-[#10b981] flex items-center justify-center shadow-lg shadow-[#10b981]/20">
+                                <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-xl sm:rounded-2xl bg-[#10b981] flex items-center justify-center shadow-lg shadow-[#10b981]/20">
                                     <Zap className="h-6 w-6 text-white fill-white" />
                                 </div>
                                 <div>
-                                    <h3 className="text-2xl font-black text-[#1B263B] tracking-tighter uppercase">Inteligência KF IMOVEIS</h3>
-                                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Extração automática de dados via texto</p>
+                                    <h3 className="text-base sm:text-2xl font-black text-[#1B263B] tracking-tighter uppercase leading-tight">Inteligência KF IMOVEIS</h3>
+                                    <p className="text-[10px] sm:text-[12px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest">Extração automática de dados via texto</p>
                                 </div>
                                 <button
                                     onClick={() => setIsAIModalOpen(false)}
-                                    className="ml-auto h-10 w-10 rounded-xl hover:bg-slate-50 flex items-center justify-center text-slate-400 transition-colors"
+                                    className="ml-auto h-10 w-10 shrink-0 rounded-xl hover:bg-slate-50 flex items-center justify-center text-slate-400 transition-colors"
                                 >
                                     <X className="h-5 w-5" />
                                 </button>
                             </div>
 
                             <div className="space-y-4">
-                                <label className="text-[12px] font-black text-slate-400 uppercase tracking-widest ml-2">Cole aqui o texto do anúncio ou descrição</label>
+                                <label className="text-[10px] sm:text-[12px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Cole aqui o texto do anúncio ou descrição</label>
                                 <textarea
                                     value={aiInput}
                                     onChange={(e) => setAiInput(e.target.value)}
                                     placeholder="Ex: Apartamento na Guilhermina com 2 dormitórios, sendo 1 suíte, 1 vaga, 65m2. Valor: R$ 450.000, Condomínio R$ 500."
                                     rows={10}
-                                    className="w-full bg-slate-50 border border-slate-100 p-6 rounded-3xl font-bold text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none"
+                                    className="w-full bg-slate-50 border border-slate-100 p-4 sm:p-6 rounded-2xl sm:rounded-3xl font-bold text-base sm:text-sm outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all resize-none"
                                 />
                             </div>
 
-                            <div className="flex gap-4">
+                            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4">
                                 <button
                                     onClick={() => setIsAIModalOpen(false)}
-                                    className="flex-1 py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-50 transition-all"
+                                    className="flex-1 py-4 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest text-slate-400 hover:bg-slate-50 transition-all"
                                 >
                                     Cancelar
                                 </button>
                                 <button
                                     onClick={handleAIFill}
-                                    className="flex-[2] bg-[#1B263B] text-white py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3"
+                                    className="flex-[2] bg-[#1B263B] text-white py-4 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3"
                                 >
                                     <Zap className="h-4 w-4 fill-[#10b981] text-[#10b981]" />
                                     Processar com IA
@@ -1771,15 +1771,15 @@ export default function NovoImovel() {
 
             {/* Resume Draft Modal */}
             {showResumeModal && (
-                <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[200] flex items-center justify-center p-6 animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-lg rounded-[40px] overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-500">
-                        <div className="p-10 space-y-8 text-center">
-                            <div className="h-20 w-20 rounded-3xl bg-[#10b981]/10 flex items-center justify-center mx-auto mb-6">
+                <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[200] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-300 overflow-y-auto">
+                    <div className="bg-white w-full max-w-lg max-h-[94dvh] overflow-y-auto rounded-2xl sm:rounded-3xl md:rounded-[40px] shadow-2xl relative animate-in zoom-in-95 duration-500">
+                        <div className="p-4 sm:p-7 md:p-10 space-y-5 sm:space-y-8 text-center">
+                            <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl sm:rounded-3xl bg-[#10b981]/10 flex items-center justify-center mx-auto mb-4 sm:mb-6">
                                 <Zap className="h-10 w-10 text-[#10b981] fill-[#10b981]" />
                             </div>
                             <div className="space-y-4">
-                                <h3 className="text-2xl font-black text-[#1B263B] tracking-tighter uppercase leading-tight">Continuar de onde parou?</h3>
-                                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
+                                <h3 className="text-base sm:text-2xl font-black text-[#1B263B] tracking-tighter uppercase leading-tight leading-tight">Continuar de onde parou?</h3>
+                                <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest leading-relaxed">
                                     Detectamos um cadastro que não foi finalizado. <br />
                                     Deseja recuperar os dados e continuar?
                                 </p>
@@ -1788,14 +1788,14 @@ export default function NovoImovel() {
                             <div className="flex flex-col gap-3">
                                 <button
                                     onClick={handleResumeDraft}
-                                    className="w-full bg-[#1B263B] text-white py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3"
+                                    className="w-full bg-[#1B263B] text-white py-4 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3"
                                 >
                                     <CheckCircle2 className="h-4 w-4 text-[#10b981]" />
                                     Sim, Restaurar Rascunho
                                 </button>
                                 <button
                                     onClick={handleDiscardDraft}
-                                    className="w-full py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 transition-all"
+                                    className="w-full py-4 sm:py-5 rounded-xl sm:rounded-2xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest text-red-500 hover:bg-red-50 transition-all"
                                 >
                                     Não, descartar e começar novo
                                 </button>

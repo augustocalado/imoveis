@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
-    return children;
+    return <div className="kf-admin">{children}</div>;
 }

@@ -105,3 +105,46 @@ body {
 .dark-theme .hover\:bg-slate-100:hover {
   background-color: #334155 !important;
 }
+
+/* ===== Ajustes específicos para o Painel Admin no mobile ===== */
+@media (max-width: 767px) {
+  .kf-admin {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Evita zoom automático do iOS ao focar campos de formulário */
+  .kf-admin input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']),
+  .kf-admin select,
+  .kf-admin textarea {
+    font-size: 16px !important;
+  }
+
+  .kf-admin select,
+  .kf-admin button,
+  .kf-admin a {
+    touch-action: manipulation;
+  }
+
+  .kf-admin img {
+    max-width: 100%;
+  }
+
+  .kf-admin .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .kf-admin h1,
+  .kf-admin h2,
+  .kf-admin h3 {
+    overflow-wrap: anywhere;
+  }
+}
+
+.kf-admin .kf-safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+.kf-admin .break-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

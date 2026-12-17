@@ -196,40 +196,42 @@ export default function ImoveisDesabilitadosPage() {
 
             {/* HEADER ADMIN */}
             <header className="bg-[#1B263B] text-white border-b border-white/10 sticky top-0 z-40 shadow-xl">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 sm:h-20 py-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 sm:gap-4 min-w-0">
                         <button
                             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                            className="p-2 hover:bg-white/10 rounded-xl transition-all md:hidden"
+                            className="p-2 hover:bg-white/10 rounded-xl transition-all md:hidden shrink-0"
                         >
                             {isSidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
                         </button>
-                        <Link href="/painel" className="flex items-center gap-3 group">
-                            <div className="bg-amber-500/20 p-2.5 rounded-2xl border border-amber-500/30 group-hover:scale-105 transition-all">
-                                <Power className="h-6 w-6 text-amber-400" />
+                        <Link href="/painel" className="flex items-center gap-2 sm:gap-3 group min-w-0">
+                            <div className="bg-amber-500/20 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-amber-500/30 group-hover:scale-105 transition-all shrink-0">
+                                <Power className="h-5 w-5 sm:h-6 sm:w-6 text-amber-400" />
                             </div>
-                            <div>
-                                <h1 className="font-black text-lg tracking-tight uppercase flex items-center gap-2">
+                            <div className="min-w-0">
+                                <h1 className="font-black text-sm sm:text-lg tracking-tight uppercase flex items-center gap-2 truncate">
                                     Imóveis Desabilitados
                                 </h1>
-                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                                <p className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase tracking-wider sm:tracking-widest truncate">
                                     Painel de Controle e Reativação
                                 </p>
                             </div>
                         </Link>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                         <Link
                             href="/painel"
-                            className="bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all"
+                            aria-label="Voltar ao Painel Admin"
+                            className="bg-white/10 hover:bg-white/20 text-white p-2.5 sm:px-4 sm:py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all"
                         >
                             <ArrowLeft className="h-4 w-4" />
                             <span className="hidden sm:inline">Voltar ao Painel Admin</span>
                         </Link>
                         <Link
                             href="/painel/imoveis/novo"
-                            className="bg-[#10b981] hover:bg-[#059669] text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-lg shadow-[#10b981]/20 transition-all"
+                            aria-label="Novo Imóvel"
+                            className="bg-[#10b981] hover:bg-[#059669] text-white p-2.5 sm:px-4 sm:py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-lg shadow-[#10b981]/20 transition-all"
                         >
                             <Building2 className="h-4 w-4" />
                             <span className="hidden sm:inline">Novo Imóvel</span>
@@ -239,85 +241,85 @@ export default function ImoveisDesabilitadosPage() {
             </header>
 
             {/* CONTAINER PRINCIPAL */}
-            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8">
                 
                 {/* CARDS DE ESTATÍSTICAS */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                     <div
                         onClick={() => setStatusFilter('todos')}
                         className={clsx(
-                            "cursor-pointer p-6 rounded-3xl border transition-all shadow-sm flex items-center justify-between",
+                            "cursor-pointer p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border transition-all shadow-sm flex flex-col sm:flex-row sm:items-center items-start justify-between gap-2 sm:gap-4",
                             statusFilter === 'todos'
                                 ? "bg-white border-[#1B263B] ring-2 ring-[#1B263B]/10 shadow-md"
                                 : "bg-white border-slate-200/80 hover:border-slate-300"
                         )}
                     >
-                        <div>
-                            <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Total Fora de Linha</p>
-                            <h3 className="text-3xl font-black text-[#1B263B] mt-1">{stats.total}</h3>
+                        <div className="min-w-0">
+                            <p className="text-[9px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Total Fora de Linha</p>
+                            <h3 className="text-2xl sm:text-3xl font-black text-[#1B263B] mt-1">{stats.total}</h3>
                         </div>
-                        <div className="bg-slate-100 p-3.5 rounded-2xl text-slate-600">
-                            <Layers className="h-6 w-6" />
+                        <div className="bg-slate-100 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl text-slate-600">
+                            <Layers className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                     </div>
 
                     <div
                         onClick={() => setStatusFilter('pausado')}
                         className={clsx(
-                            "cursor-pointer p-6 rounded-3xl border transition-all shadow-sm flex items-center justify-between",
+                            "cursor-pointer p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border transition-all shadow-sm flex flex-col sm:flex-row sm:items-center items-start justify-between gap-2 sm:gap-4",
                             statusFilter === 'pausado'
                                 ? "bg-amber-50/80 border-amber-500 ring-2 ring-amber-500/20"
                                 : "bg-white border-slate-200/80 hover:border-amber-200"
                         )}
                     >
-                        <div>
-                            <p className="text-[11px] font-black text-amber-600 uppercase tracking-widest">Pausados</p>
-                            <h3 className="text-3xl font-black text-amber-700 mt-1">{stats.pausados}</h3>
+                        <div className="min-w-0">
+                            <p className="text-[9px] sm:text-[11px] font-black text-amber-600 uppercase tracking-wider sm:tracking-widest">Pausados</p>
+                            <h3 className="text-2xl sm:text-3xl font-black text-amber-700 mt-1">{stats.pausados}</h3>
                         </div>
-                        <div className="bg-amber-100 p-3.5 rounded-2xl text-amber-600">
-                            <Power className="h-6 w-6" />
+                        <div className="bg-amber-100 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl text-amber-600">
+                            <Power className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                     </div>
 
                     <div
                         onClick={() => setStatusFilter('desabilitado')}
                         className={clsx(
-                            "cursor-pointer p-6 rounded-3xl border transition-all shadow-sm flex items-center justify-between",
+                            "cursor-pointer p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border transition-all shadow-sm flex flex-col sm:flex-row sm:items-center items-start justify-between gap-2 sm:gap-4",
                             statusFilter === 'desabilitado'
                                 ? "bg-rose-50/80 border-rose-500 ring-2 ring-rose-500/20"
                                 : "bg-white border-slate-200/80 hover:border-rose-200"
                         )}
                     >
-                        <div>
-                            <p className="text-[11px] font-black text-rose-600 uppercase tracking-widest">Desabilitados / Inativos</p>
-                            <h3 className="text-3xl font-black text-rose-700 mt-1">{stats.desabilitados}</h3>
+                        <div className="min-w-0">
+                            <p className="text-[9px] sm:text-[11px] font-black text-rose-600 uppercase tracking-wider sm:tracking-widest">Desabilitados / Inativos</p>
+                            <h3 className="text-2xl sm:text-3xl font-black text-rose-700 mt-1">{stats.desabilitados}</h3>
                         </div>
-                        <div className="bg-rose-100 p-3.5 rounded-2xl text-rose-600">
-                            <XCircle className="h-6 w-6" />
+                        <div className="bg-rose-100 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl text-rose-600">
+                            <XCircle className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                     </div>
 
                     <div
                         onClick={() => setStatusFilter('vendido')}
                         className={clsx(
-                            "cursor-pointer p-6 rounded-3xl border transition-all shadow-sm flex items-center justify-between",
+                            "cursor-pointer p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border transition-all shadow-sm flex flex-col sm:flex-row sm:items-center items-start justify-between gap-2 sm:gap-4",
                             statusFilter === 'vendido'
                                 ? "bg-indigo-50/80 border-indigo-500 ring-2 ring-indigo-500/20"
                                 : "bg-white border-slate-200/80 hover:border-indigo-200"
                         )}
                     >
-                        <div>
-                            <p className="text-[11px] font-black text-indigo-600 uppercase tracking-widest">Vendidos</p>
-                            <h3 className="text-3xl font-black text-indigo-700 mt-1">{stats.vendidos}</h3>
+                        <div className="min-w-0">
+                            <p className="text-[9px] sm:text-[11px] font-black text-indigo-600 uppercase tracking-wider sm:tracking-widest">Vendidos</p>
+                            <h3 className="text-2xl sm:text-3xl font-black text-indigo-700 mt-1">{stats.vendidos}</h3>
                         </div>
-                        <div className="bg-indigo-100 p-3.5 rounded-2xl text-indigo-600">
-                            <CheckCircle2 className="h-6 w-6" />
+                        <div className="bg-indigo-100 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl text-indigo-600">
+                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                     </div>
                 </div>
 
                 {/* FILTROS E BUSCA */}
-                <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+                <div className="bg-white p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 sm:gap-4 items-stretch md:items-center justify-between">
                     <div className="relative w-full md:w-96">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                         <input
@@ -325,7 +327,7 @@ export default function ImoveisDesabilitadosPage() {
                             placeholder="Buscar por referência, título, bairro..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm text-[#1B263B] placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
+                            className="w-full pl-12 pr-10 py-3.5 bg-slate-50 border border-slate-200 rounded-xl sm:rounded-2xl font-bold text-base sm:text-sm text-[#1B263B] placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#10b981]/20 transition-all"
                         />
                         {searchTerm && (
                             <button
@@ -337,8 +339,8 @@ export default function ImoveisDesabilitadosPage() {
                         )}
                     </div>
 
-                    <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
-                        <span className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+                    <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto overflow-x-auto no-scrollbar pb-1 md:pb-0">
+                        <span className="text-[11px] sm:text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap shrink-0">
                             <Filter className="h-4 w-4" /> Status:
                         </span>
                         {(['todos', 'pausado', 'desabilitado', 'vendido'] as const).map((st) => (
@@ -346,7 +348,7 @@ export default function ImoveisDesabilitadosPage() {
                                 key={st}
                                 onClick={() => setStatusFilter(st)}
                                 className={clsx(
-                                    "px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
+                                    "px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0",
                                     statusFilter === st
                                         ? "bg-[#1B263B] text-white shadow-md"
                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -357,7 +359,7 @@ export default function ImoveisDesabilitadosPage() {
                         ))}
                         <button
                             onClick={fetchDisabledProperties}
-                            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-all ml-auto"
+                            className="p-3 sm:p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-all ml-auto shrink-0"
                             title="Atualizar lista"
                         >
                             <RefreshCw className={clsx("h-4 w-4", isLoading && "animate-spin")} />
@@ -384,18 +386,18 @@ export default function ImoveisDesabilitadosPage() {
                         </p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                         {filteredProperties.map((prop) => {
-                            const mainImage = prop.images && prop.images.length > 0 ? prop.images[0] : null;
+                            const mainImage = prop.cover_image || (prop.images && prop.images.length > 0 ? prop.images[0] : null);
                             const stLower = (prop.status || '').toLowerCase();
 
                             return (
                                 <div
                                     key={prop.id}
-                                    className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group"
+                                    className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group"
                                 >
                                     {/* THUMBNAIL DA PROPRIEDADE */}
-                                    <div className="relative h-48 bg-slate-900 overflow-hidden">
+                                    <div className="relative h-44 sm:h-48 bg-slate-900 overflow-hidden">
                                         {mainImage ? (
                                             <img
                                                 src={mainImage}
@@ -436,7 +438,7 @@ export default function ImoveisDesabilitadosPage() {
                                     </div>
 
                                     {/* DETALHES DO IMÓVEL */}
-                                    <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                                    <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
                                         <div>
                                             <span className="text-[10px] font-black uppercase text-accent tracking-widest">
                                                 {prop.type} • {prop.category || 'Residencial'}
@@ -450,18 +452,18 @@ export default function ImoveisDesabilitadosPage() {
                                             </p>
                                         </div>
 
-                                        <div className="grid grid-cols-3 gap-2 py-3 border-y border-slate-100 text-slate-600 text-xs font-bold">
-                                            <div className="flex items-center gap-1.5">
-                                                <BedDouble className="h-4 w-4 text-slate-400" />
-                                                <span>{prop.rooms || 0} Dorms</span>
+                                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 py-3 border-y border-slate-100 text-slate-600 text-[11px] sm:text-xs font-bold">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                <BedDouble className="h-4 w-4 text-slate-400 shrink-0" />
+                                                <span className="truncate">{prop.rooms || 0} Dorms</span>
                                             </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <Bath className="h-4 w-4 text-slate-400" />
-                                                <span>{prop.bathrooms || 0} WCs</span>
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                <Bath className="h-4 w-4 text-slate-400 shrink-0" />
+                                                <span className="truncate">{prop.bathrooms || 0} WCs</span>
                                             </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <Maximize className="h-4 w-4 text-slate-400" />
-                                                <span>{prop.area || 0} m²</span>
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                <Maximize className="h-4 w-4 text-slate-400 shrink-0" />
+                                                <span className="truncate">{prop.area || 0} m²</span>
                                             </div>
                                         </div>
 
@@ -470,7 +472,7 @@ export default function ImoveisDesabilitadosPage() {
                                             <button
                                                 onClick={() => handleEnableProperty(prop.id, prop.reference_id)}
                                                 disabled={isActionLoading === prop.id}
-                                                className="w-full bg-[#10b981] hover:bg-[#059669] text-white py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-md hover:shadow-lg shadow-[#10b981]/20 flex items-center justify-center gap-2"
+                                                className="w-full bg-[#10b981] hover:bg-[#059669] text-white py-3.5 sm:py-3 rounded-xl sm:rounded-2xl font-black text-[11px] sm:text-xs uppercase tracking-wider transition-all shadow-md hover:shadow-lg shadow-[#10b981]/20 flex items-center justify-center gap-2"
                                             >
                                                 {isActionLoading === prop.id ? (
                                                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -485,7 +487,7 @@ export default function ImoveisDesabilitadosPage() {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <Link
                                                     href={`/painel/imoveis/editar/${prop.id}`}
-                                                    className="bg-slate-100 hover:bg-slate-200 text-[#1B263B] py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
+                                                    className="bg-slate-100 hover:bg-slate-200 text-[#1B263B] py-3 sm:py-2.5 rounded-xl font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
                                                 >
                                                     <Edit3 className="h-3.5 w-3.5" />
                                                     Editar
@@ -495,14 +497,14 @@ export default function ImoveisDesabilitadosPage() {
                                                     <button
                                                         onClick={() => handleDeleteProperty(prop.id)}
                                                         disabled={isActionLoading === prop.id}
-                                                        className="bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1 animate-pulse"
+                                                        className="bg-rose-600 hover:bg-rose-700 text-white py-3 sm:py-2.5 rounded-xl font-black text-[10px] sm:text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1 animate-pulse"
                                                     >
                                                         Confirmar Exclusão
                                                     </button>
                                                 ) : (
                                                     <button
                                                         onClick={() => setDeleteConfirmId(prop.id)}
-                                                        className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
+                                                        className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 py-3 sm:py-2.5 rounded-xl font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
                                                         Excluir

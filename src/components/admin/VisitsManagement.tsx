@@ -127,11 +127,11 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
     };
 
     return (
-        <div className="space-y-12 animate-in slide-in-from-bottom-8 duration-700">
-            <div className="flex justify-between items-center px-4">
-                <div>
-                    <h2 className="text-4xl font-black text-[#1B263B] tracking-tighter uppercase">Agenda de Visitas</h2>
-                    <p className="text-slate-400 font-bold text-[12px] uppercase tracking-[0.4em]">Organize atendimentos e gere roteiros profissionais</p>
+        <div className="space-y-5 sm:space-y-8 md:space-y-12 animate-in slide-in-from-bottom-8 duration-700">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 px-1 sm:px-4">
+                <div className="min-w-0">
+                    <h2 className="text-xl sm:text-3xl md:text-4xl font-black text-[#1B263B] tracking-tighter uppercase">Agenda de Visitas</h2>
+                    <p className="text-slate-400 font-bold text-[10px] sm:text-[12px] uppercase tracking-wider sm:tracking-[0.4em] mt-1">Organize atendimentos e gere roteiros profissionais</p>
                 </div>
                 <button 
                     onClick={() => {
@@ -145,21 +145,77 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                         setSearchProp('');
                         setIsModalOpen(true);
                     }}
-                    className="bg-[#1B263B] text-white px-10 py-5 rounded-3xl text-[12px] font-black uppercase tracking-widest shadow-2xl hover:bg-[#10b981] transition-all flex items-center gap-3"
+                    className="w-full sm:w-auto justify-center bg-[#1B263B] text-white px-5 sm:px-10 py-3.5 sm:py-5 rounded-xl sm:rounded-3xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest shadow-2xl hover:bg-[#10b981] transition-all flex items-center gap-3 shrink-0"
                 >
                     <Plus className="h-5 w-5" /> Novo Agendamento
                 </button>
             </div>
 
-            <div className="bg-white rounded-[60px] border border-slate-100 shadow-2xl overflow-hidden mx-4">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+            <div className="bg-white rounded-2xl sm:rounded-3xl md:rounded-[60px] border border-slate-100 shadow-2xl overflow-hidden mx-0 sm:mx-4">
+                {/* Mobile cards */}
+                <div className="md:hidden divide-y divide-slate-100">
+                    {visits.length === 0 ? (
+                        <div className="p-10 text-center text-slate-400 font-bold uppercase tracking-wider text-xs">Nenhum agendamento encontrado.</div>
+                    ) : visits.map((v) => {
+                        const zapMatch = chatLeads.find(c => c.phone === v.client_phone);
+                        return (
+                            <div key={v.id} className="p-4 space-y-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-black text-[#1B263B] uppercase tracking-tight break-words">{v.client_name}</p>
+                                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{v.client_phone || 'Sem telefone'}</p>
+                                    </div>
+                                    <span className="inline-block shrink-0 px-2.5 py-1 bg-indigo-50 text-indigo-500 text-[9px] font-black rounded-lg uppercase tracking-wider">{v.property_ids?.length || 0} Imóveis</span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-black text-slate-500 uppercase tracking-wider">
+                                    <span className="bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1">{new Date(v.visit_date).toLocaleDateString('pt-BR')}</span>
+                                    <span className="bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1">{v.visit_time.slice(0, 5)}h</span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button 
+                                        onClick={() => setSelectedVisitForPrint(v)}
+                                        className="bg-emerald-500 text-white px-3 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-[#1B263B] transition-all shadow-lg"
+                                    >
+                                        Imprimir Roteiro
+                                    </button>
+                                    {zapMatch ? (
+                                        <button 
+                                            onClick={() => setSelectedChatLead(zapMatch)}
+                                            className="bg-blue-50 text-blue-500 px-3 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-blue-500 hover:text-white transition-all shadow-sm flex items-center justify-center gap-1"
+                                        >
+                                            Conversa do Zap
+                                        </button>
+                                    ) : (
+                                        <button 
+                                            onClick={() => handleDeleteVisit(v.id)}
+                                            className="bg-red-50 text-red-400 px-3 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-red-500 hover:text-white transition-all"
+                                        >
+                                            Excluir
+                                        </button>
+                                    )}
+                                    {zapMatch && (
+                                        <button 
+                                            onClick={() => handleDeleteVisit(v.id)}
+                                            className="col-span-2 bg-red-50 text-red-400 px-3 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-red-500 hover:text-white transition-all"
+                                        >
+                                            Excluir
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse min-w-[900px]">
                         <thead>
                             <tr className="bg-slate-50/50 border-b border-slate-100">
-                                <th className="px-10 py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">Cliente / Contato</th>
-                                <th className="px-10 py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">Data e Hora</th>
-                                <th className="px-10 py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">Imóveis</th>
-                                <th className="px-10 py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] text-right">Ações</th>
+                                <th className="px-5 lg:px-10 py-5 lg:py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">Cliente / Contato</th>
+                                <th className="px-5 lg:px-10 py-5 lg:py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">Data e Hora</th>
+                                <th className="px-5 lg:px-10 py-5 lg:py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">Imóveis</th>
+                                <th className="px-5 lg:px-10 py-5 lg:py-8 text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] text-right">Ações</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
@@ -170,21 +226,21 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                             ) : (
                                 visits.map((v) => (
                                     <tr key={v.id} className="hover:bg-slate-50/30 transition-all group">
-                                        <td className="px-10 py-8">
+                                        <td className="px-5 lg:px-10 py-5 lg:py-8">
                                             <p className="text-sm font-black text-[#1B263B] uppercase tracking-tight">{v.client_name}</p>
                                             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{v.client_phone || 'Sem telefone'}</p>
                                         </td>
-                                        <td className="px-10 py-8">
+                                        <td className="px-5 lg:px-10 py-5 lg:py-8">
                                             <p className="text-[11px] font-black text-slate-500 uppercase tracking-[0.2em]">{new Date(v.visit_date).toLocaleDateString('pt-BR')}</p>
                                             <p className="text-[9px] font-bold text-slate-300 uppercase mt-1">{v.visit_time.slice(0, 5)}h</p>
                                         </td>
-                                        <td className="px-10 py-8">
+                                        <td className="px-5 lg:px-10 py-5 lg:py-8">
                                             <span className="inline-block px-3 py-1 bg-indigo-50 text-indigo-500 text-[9px] font-black rounded-lg uppercase tracking-widest">{v.property_ids?.length || 0} Imóveis</span>
                                         </td>
-                                        <td className="px-10 py-8 text-right space-x-2">
+                                        <td className="px-5 lg:px-10 py-5 lg:py-8 text-right space-x-2">
                                             <button 
                                                 onClick={() => setSelectedVisitForPrint(v)}
-                                                className="bg-emerald-500 text-white px-5 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-[#1B263B] transition-all shadow-lg"
+                                                className="bg-emerald-500 text-white px-4 lg:px-5 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-[#1B263B] transition-all shadow-lg"
                                             >
                                                 Imprimir Roteiro
                                             </button>
@@ -194,7 +250,7 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                                     return (
                                                         <button 
                                                             onClick={() => setSelectedChatLead(zapMatch)}
-                                                            className="bg-blue-50 text-blue-500 px-5 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-blue-500 hover:text-white transition-all shadow-sm flex-inline items-center gap-1"
+                                                            className="bg-blue-50 text-blue-500 px-4 lg:px-5 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-blue-500 hover:text-white transition-all shadow-sm flex-inline items-center gap-1"
                                                         >
                                                             Conversa do Zap
                                                         </button>
@@ -204,7 +260,7 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                             })()}
                                             <button 
                                                 onClick={() => handleDeleteVisit(v.id)}
-                                                className="bg-red-50 text-red-400 px-5 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all"
+                                                className="bg-red-50 text-red-400 px-4 lg:px-5 py-3 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all"
                                             >
                                                 Excluir
                                             </button>
@@ -219,21 +275,21 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
 
             {/* Modal Novo Agendamento */}
             {isModalOpen && (
-                <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[200] flex items-center justify-center p-6 animate-in fade-in duration-300 overflow-y-auto">
-                    <div className="bg-white w-full max-w-4xl rounded-[50px] shadow-2xl p-12 relative animate-in zoom-in-95 duration-500">
-                        <button onClick={() => { setIsModalOpen(false); setSearchPropResults([]); }} className="absolute top-8 right-8 h-12 w-12 rounded-2xl bg-slate-50 text-slate-400 hover:text-red-500 transition-all flex items-center justify-center border border-slate-100">
-                            <X className="h-6 w-6" />
+                <div className="fixed inset-0 bg-[#1B263B]/80 backdrop-blur-md z-[200] flex items-start sm:items-center justify-center p-2.5 sm:p-6 animate-in fade-in duration-300 overflow-y-auto">
+                    <div className="bg-white w-full max-w-4xl rounded-3xl md:rounded-[50px] shadow-2xl p-4 sm:p-8 md:p-12 relative my-4 sm:my-0 animate-in zoom-in-95 duration-500 max-h-none sm:max-h-[92dvh] sm:overflow-y-auto">
+                        <button onClick={() => { setIsModalOpen(false); setSearchPropResults([]); }} aria-label="Fechar" className="absolute top-3 right-3 sm:top-8 sm:right-8 h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl bg-slate-50 text-slate-400 hover:text-red-500 transition-all flex items-center justify-center border border-slate-100 z-30">
+                            <X className="h-5 w-5 sm:h-6 sm:w-6" />
                         </button>
 
-                        <div className="mb-10 text-center">
-                            <h3 className="text-3xl font-black text-[#1B263B] uppercase tracking-tighter">Agendar Nova Visita</h3>
-                            <p className="text-slate-400 font-bold text-[11px] uppercase tracking-widest mt-2">Selecione o cliente e os imóveis para gerar o roteiro</p>
+                        <div className="mb-5 sm:mb-10 text-center pr-12 sm:pr-0">
+                            <h3 className="text-xl sm:text-3xl font-black text-[#1B263B] uppercase tracking-tighter">Agendar Nova Visita</h3>
+                            <p className="text-slate-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest mt-2">Selecione o cliente e os imóveis para gerar o roteiro</p>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                            <div className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 md:gap-10">
+                            <div className="space-y-4 sm:space-y-6">
                                 <div className="space-y-2 relative">
-                                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Buscar Cliente (Lead ou IA)</label>
+                                    <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Buscar Cliente (Lead ou IA)</label>
                                     <div className="relative">
                                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
                                         <input 
@@ -246,7 +302,7 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                                 setClientName(e.target.value);
                                                 setShowClientResults(true);
                                             }}
-                                            className="w-full bg-slate-50 border border-slate-100 pl-12 pr-4 py-4 rounded-2xl text-sm font-bold outline-none focus:ring-4 focus:ring-[#10b981]/10 transition-all"
+                                            className="w-full bg-slate-50 border border-slate-100 pl-11 sm:pl-12 pr-4 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-base sm:text-sm font-bold outline-none focus:ring-4 focus:ring-[#10b981]/10 transition-all"
                                         />
                                     </div>
                                     {showClientResults && filteredContacts.length > 0 && (
@@ -262,13 +318,13 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                                         setSearchClient(c.name);
                                                         setShowClientResults(false);
                                                     }}
-                                                    className="w-full text-left p-3 hover:bg-slate-50 rounded-xl transition-all flex justify-between items-center cursor-pointer relative z-30"
+                                                    className="w-full text-left p-3 hover:bg-slate-50 rounded-xl transition-all flex justify-between items-center gap-2 cursor-pointer relative z-30"
                                                 >
-                                                    <div>
-                                                        <p className="text-sm font-black text-[#1B263B]">{c.name}</p>
-                                                        <p className="text-[10px] font-bold text-slate-400">{c.phone}</p>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-black text-[#1B263B] truncate">{c.name}</p>
+                                                        <p className="text-[10px] font-bold text-slate-400 truncate">{c.phone}</p>
                                                     </div>
-                                                    <span className="text-[9px] font-black bg-slate-100 px-2 py-1 rounded-lg text-slate-400 uppercase">{c.source}</span>
+                                                    <span className="text-[9px] font-black bg-slate-100 px-2 py-1 rounded-lg text-slate-400 uppercase shrink-0">{c.source}</span>
                                                 </button>
                                             ))}
                                         </div>
@@ -276,41 +332,41 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Telefone (WhatsApp)</label>
+                                    <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Telefone (WhatsApp)</label>
                                     <input 
                                         type="text" 
                                         placeholder="(00) 00000-0000"
                                         value={clientPhone}
                                         onChange={(e) => setClientPhone(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl text-sm font-bold outline-none focus:ring-4 focus:ring-[#10b981]/10 transition-all"
+                                        className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl text-base sm:text-sm font-bold outline-none focus:ring-4 focus:ring-[#10b981]/10 transition-all"
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Data</label>
+                                <div className="grid grid-cols-2 gap-3 sm:gap-6">
+                                    <div className="space-y-2 min-w-0">
+                                        <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Data</label>
                                         <input 
                                             type="date"
                                             value={visitDate}
                                             onChange={(e) => setVisitDate(e.target.value)}
-                                            className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl text-sm font-bold outline-none cursor-pointer"
+                                            className="w-full min-w-0 bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl text-base sm:text-sm font-bold outline-none cursor-pointer"
                                         />
                                     </div>
-                                    <div className="space-y-2">
-                                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Horário</label>
+                                    <div className="space-y-2 min-w-0">
+                                        <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Horário</label>
                                         <input 
                                             type="time" 
                                             value={visitTime}
                                             onChange={(e) => setVisitTime(e.target.value)}
-                                            className="w-full bg-slate-50 border border-slate-100 p-4 rounded-2xl text-sm font-bold outline-none cursor-pointer"
+                                            className="w-full min-w-0 bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl text-base sm:text-sm font-bold outline-none cursor-pointer"
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="space-y-6">
+                            <div className="space-y-4 sm:space-y-6">
                                 <div className="space-y-2 relative">
-                                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-2">Selecionar Imóveis ({selectedPropIds.length})</label>
+                                    <label className="text-[10px] sm:text-[11px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest ml-1 sm:ml-2">Selecionar Imóveis ({selectedPropIds.length})</label>
                                     <div className="relative">
                                         <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
                                         <input 
@@ -318,7 +374,7 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                             placeholder="Buscar por nome ou código do imóvel..."
                                             value={searchProp}
                                             onChange={(e) => setSearchProp(e.target.value)}
-                                            className="w-full bg-slate-50 border border-slate-100 pl-12 pr-4 py-4 rounded-2xl text-sm font-bold outline-none focus:ring-4 focus:ring-[#10b981]/10 transition-all"
+                                            className="w-full bg-slate-50 border border-slate-100 pl-11 sm:pl-12 pr-4 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-base sm:text-sm font-bold outline-none focus:ring-4 focus:ring-[#10b981]/10 transition-all"
                                         />
                                     </div>
                                     {isSearchingProp && (
@@ -343,9 +399,9 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                                     className="w-full text-left p-3 hover:bg-slate-50 rounded-xl transition-all flex items-center gap-3 cursor-pointer relative z-30"
                                                 >
                                                     <div className="h-10 w-10 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0">
-                                                        <img src={p.images?.[0]} className="w-full h-full object-cover" alt="" />
+                                                        <img src={p.cover_image || p.images?.[0]} className="w-full h-full object-cover" alt="" />
                                                     </div>
-                                                    <div className="truncate">
+                                                    <div className="truncate min-w-0">
                                                         <p className="text-[11px] font-black text-[#1B263B] truncate">{p.title}</p>
                                                         <p className="text-[9px] font-bold text-[#10b981] uppercase">{p.reference_id}</p>
                                                     </div>
@@ -355,19 +411,19 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                                     )}
                                 </div>
 
-                                <div className="bg-slate-50 p-6 rounded-[32px] min-h-[180px] max-h-[180px] overflow-y-auto space-y-3 shadow-inner">
+                                <div className="bg-slate-50 p-3 sm:p-6 rounded-2xl sm:rounded-[32px] min-h-[140px] sm:min-h-[180px] max-h-[180px] overflow-y-auto space-y-3 shadow-inner">
                                     {selectedPropIds.length === 0 ? (
-                                        <p className="text-[10px] font-bold text-slate-300 uppercase text-center mt-12">Nenhum imóvel adicionado</p>
+                                        <p className="text-[10px] font-bold text-slate-300 uppercase text-center mt-10 sm:mt-12">Nenhum imóvel adicionado</p>
                                     ) : (
                                         selectedPropIds.map(id => {
                                             const p = selectedPropsData[id] || properties.find(prop => prop.id === id);
                                             return (
-                                                <div key={id} className="bg-white p-3 rounded-2xl flex items-center justify-between border border-slate-100 shadow-sm">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="h-8 w-8 bg-slate-100 rounded flex-shrink-0"><img src={p?.images?.[0]} className="w-full h-full object-cover rounded" alt="" /></div>
-                                                        <p className="text-[10px] font-black text-[#1B263B] truncate max-w-[150px]">{p?.reference_id} - {p?.neighborhood}</p>
+                                                <div key={id} className="bg-white p-2.5 sm:p-3 rounded-xl sm:rounded-2xl flex items-center justify-between gap-2 border border-slate-100 shadow-sm">
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className="h-8 w-8 bg-slate-100 rounded flex-shrink-0"><img src={p?.cover_image || p?.images?.[0]} className="w-full h-full object-cover rounded" alt="" /></div>
+                                                        <p className="text-[10px] font-black text-[#1B263B] truncate min-w-0">{p?.reference_id} - {p?.neighborhood}</p>
                                                     </div>
-                                                    <button onClick={() => setSelectedPropIds(selectedPropIds.filter(v => v !== id))} className="text-red-400 hover:text-red-600 p-2"><X className="h-4 w-4" /></button>
+                                                    <button onClick={() => setSelectedPropIds(selectedPropIds.filter(v => v !== id))} className="text-red-400 hover:text-red-600 p-2 shrink-0"><X className="h-4 w-4" /></button>
                                                 </div>
                                             );
                                         })
@@ -376,14 +432,14 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
                             </div>
                         </div>
 
-                        <div className="mt-12 flex justify-center">
+                        <div className="mt-6 sm:mt-12 flex justify-center">
                             <button 
                                 onClick={handleCreateVisit}
                                 type="button"
                                 disabled={isSaving}
-                                className="bg-[#1B263B] text-white px-20 py-5 rounded-3xl text-sm font-black uppercase tracking-widest shadow-2xl hover:bg-[#10b981] transition-all flex items-center justify-center gap-4 disabled:opacity-50"
+                                className="w-full sm:w-auto justify-center bg-[#1B263B] text-white px-6 sm:px-20 py-4 sm:py-5 rounded-2xl sm:rounded-3xl text-xs sm:text-sm font-black uppercase tracking-wider sm:tracking-widest shadow-2xl hover:bg-[#10b981] transition-all flex items-center justify-center gap-3 sm:gap-4 disabled:opacity-50"
                             >
-                                {isSaving ? <Loader2 className="h-6 w-6 animate-spin" /> : <CheckCircle2 className="h-6 w-6" />}
+                                {isSaving ? <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin" /> : <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />}
                                 {isSaving ? 'Agendando...' : 'Confirmar Agendamento'}
                             </button>
                         </div>
@@ -406,16 +462,16 @@ export default function VisitsManagement({ properties, leads, chatLeads, visits,
             {selectedChatLead && (
                 <div className="fixed inset-0 z-[200] flex justify-end bg-black/40 backdrop-blur-sm">
                     <div className="w-full max-w-lg bg-white h-full shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col">
-                        <div className="p-6 bg-[#1B263B] text-white flex justify-between items-center">
-                            <div>
-                                <h3 className="text-lg font-black uppercase tracking-widest flex items-center gap-2"><Search className="h-4 w-4 text-[#10b981]" /> Memória da Catarina</h3>
-                                <p className="text-white/50 text-xs font-bold uppercase tracking-widest mt-1">{selectedChatLead.name}</p>
+                        <div className="p-4 sm:p-6 bg-[#1B263B] text-white flex justify-between items-center gap-3">
+                            <div className="min-w-0">
+                                <h3 className="text-base sm:text-lg font-black uppercase tracking-wider sm:tracking-widest flex items-center gap-2"><Search className="h-4 w-4 text-[#10b981] shrink-0" /> Memória da Catarina</h3>
+                                <p className="text-white/50 text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest mt-1 truncate">{selectedChatLead.name}</p>
                             </div>
-                            <button onClick={() => setSelectedChatLead(null)} className="h-10 w-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
+                            <button onClick={() => setSelectedChatLead(null)} aria-label="Fechar" className="h-10 w-10 shrink-0 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
-                        <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-slate-50/50">
+                        <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 bg-slate-50/50">
                             {selectedChatLead.chat_history?.map((msg: any, i: number) => (
                                 <div key={i} className={clsx("flex flex-col max-w-[90%]", msg.sender === 'user' ? "self-end items-end ml-auto" : "self-start items-start")}>
                                     <div className={clsx(
@@ -448,7 +504,7 @@ function VisitItineraryPDF({ visit, properties, allPropertiesMap, corretor, onCl
     };
 
     return (
-        <div className="fixed inset-0 bg-[#1B263B]/90 backdrop-blur-md z-[250] flex flex-col items-center justify-center p-6 sm:p-12 overflow-y-auto animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-[#1B263B]/90 backdrop-blur-md z-[250] flex flex-col items-center justify-center p-2.5 sm:p-6 md:p-12 overflow-y-auto animate-in fade-in duration-300">
             <style dangerouslySetInnerHTML={{ __html: `
                 @media print {
                     body * { visibility: hidden; }
@@ -466,36 +522,36 @@ function VisitItineraryPDF({ visit, properties, allPropertiesMap, corretor, onCl
                 }
             `}} />
 
-            <div className="bg-white w-full max-w-5xl rounded-[40px] shadow-2xl flex flex-col max-h-[95vh] overflow-hidden">
-                <header className="p-8 border-b border-slate-100 flex justify-between items-center bg-white sticky top-0 z-10 no-print">
-                    <div>
-                        <h3 className="text-xl font-black text-[#1B263B] uppercase tracking-tighter">Roteiro de Visita Gerado</h3>
+            <div className="bg-white w-full max-w-5xl rounded-2xl sm:rounded-3xl md:rounded-[40px] shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden">
+                <header className="p-3 sm:p-6 md:p-8 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-white sticky top-0 z-10 no-print">
+                    <div className="min-w-0">
+                        <h3 className="text-base sm:text-xl font-black text-[#1B263B] uppercase tracking-tighter">Roteiro de Visita Gerado</h3>
                     </div>
-                    <div className="flex gap-4">
+                    <div className="flex gap-2 sm:gap-4 shrink-0">
                         <button
                             onClick={handlePrint}
-                            className="bg-[#10b981] text-white px-8 py-4 rounded-xl text-[12px] font-black uppercase tracking-widest shadow-xl shadow-[#10b981]/20 hover:scale-105 transition-all flex items-center gap-3"
+                            className="flex-1 sm:flex-none justify-center bg-[#10b981] text-white px-5 sm:px-8 py-3 sm:py-4 rounded-xl text-[11px] sm:text-[12px] font-black uppercase tracking-wider sm:tracking-widest shadow-xl shadow-[#10b981]/20 hover:scale-105 transition-all flex items-center gap-2 sm:gap-3 whitespace-nowrap"
                         >
-                            <Download className="h-5 w-5" /> Imprimir
+                            <Download className="h-4 w-4 sm:h-5 sm:w-5" /> Imprimir
                         </button>
-                        <button onClick={onClose} className="h-14 w-14 rounded-xl bg-slate-50 text-slate-400 hover:text-red-500 flex items-center justify-center border border-slate-100">
-                            <X className="h-7 w-7" />
+                        <button onClick={onClose} aria-label="Fechar" className="h-11 w-11 sm:h-14 sm:w-14 shrink-0 rounded-xl bg-slate-50 text-slate-400 hover:text-red-500 flex items-center justify-center border border-slate-100">
+                            <X className="h-5 w-5 sm:h-7 sm:w-7" />
                         </button>
                     </div>
                 </header>
 
-                <div id="print-itinerary" className="flex-1 overflow-y-auto p-12 bg-white print:p-0">
-                    <div className="flex justify-between items-start mb-8 border-b-2 border-slate-900 pb-4">
-                        <div className="flex items-center gap-6">
-                            <img src="/logo.png" className="h-16 w-auto object-contain" alt="Logo" />
-                            <div>
-                                <h1 className="text-xl font-black text-[#1B263B] uppercase tracking-tighter leading-none mb-1">Roteiro de Visita</h1>
-                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">KF Imóveis Professional Network</p>
-                                <p className="text-[11px] font-black uppercase mt-1">Corretor: {corretor?.full_name}</p>
+                <div id="print-itinerary" className="flex-1 overflow-y-auto p-3 sm:p-6 md:p-12 bg-white print:p-0">
+                    <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-5 sm:mb-8 border-b-2 border-slate-900 pb-4">
+                        <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+                            <img src="/logo.png" className="h-10 sm:h-16 w-auto object-contain shrink-0" alt="Logo" />
+                            <div className="min-w-0">
+                                <h1 className="text-base sm:text-xl font-black text-[#1B263B] uppercase tracking-tighter leading-none mb-1">Roteiro de Visita</h1>
+                                <p className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-[0.2em]">KF Imóveis Professional Network</p>
+                                <p className="text-[10px] sm:text-[11px] font-black uppercase mt-1">Corretor: {corretor?.full_name}</p>
                             </div>
                         </div>
-                        <div className="text-right">
-                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{new Date(visit.visit_date).toLocaleDateString('pt-BR')} às {visit.visit_time.slice(0, 5)}h</p>
+                        <div className="text-left sm:text-right">
+                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider sm:tracking-widest">{new Date(visit.visit_date).toLocaleDateString('pt-BR')} às {visit.visit_time.slice(0, 5)}h</p>
                             <p className="text-[11px] font-black text-[#1B263B] uppercase mt-1">Cliente: {visit.client_name}</p>
                         </div>
                     </div>
@@ -518,26 +574,26 @@ function VisitItineraryPDF({ visit, properties, allPropertiesMap, corretor, onCl
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-12 gap-4 items-center">
+                                <div className="grid grid-cols-12 gap-2 sm:gap-4 items-center">
                                     {/* Imagem */}
-                                    <div className="col-span-2">
-                                        <div className="h-16 w-20 bg-slate-100 rounded-lg overflow-hidden border border-slate-100">
-                                            <img src={p.images?.[0]} className="w-full h-full object-cover" alt="" />
+                                    <div className="col-span-3 sm:col-span-2">
+                                        <div className="h-14 w-full sm:h-16 sm:w-20 bg-slate-100 rounded-lg overflow-hidden border border-slate-100">
+                                            <img src={p.cover_image || p.images?.[0]} className="w-full h-full object-cover" alt="" />
                                         </div>
                                     </div>
 
                                     {/* Valores e Specs */}
-                                    <div className="col-span-4 space-y-1">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-[13px] font-black text-[#10b981]">{p.price?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                                    <div className="col-span-9 sm:col-span-4 space-y-1 min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-[11px] sm:text-[13px] font-black text-[#10b981]">{p.price?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
                                             <div className="bg-slate-900 text-white px-2 py-0.5 rounded text-[8px] font-black uppercase">REF: {p.reference_id}</div>
                                         </div>
-                                        <div className="flex gap-4 text-[9px] font-black text-slate-400 uppercase">
+                                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] font-black text-slate-400 uppercase">
                                              {p.down_payment > 0 && <span>Entrada: R$ {p.down_payment}</span>}
                                              {p.condo_fee > 0 && <span>Cond: R$ {p.condo_fee}</span>}
                                              {p.iptu > 0 && <span>IPTU: R$ {p.iptu}</span>}
                                         </div>
-                                        <div className="flex gap-3 text-[9px] font-bold text-slate-500 uppercase overflow-hidden">
+                                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] font-bold text-slate-500 uppercase">
                                             <span>{p.rooms} qts</span>
                                             <span>{p.area}m²</span>
                                             <span>{p.parking_spaces} vagas</span>
@@ -545,7 +601,7 @@ function VisitItineraryPDF({ visit, properties, allPropertiesMap, corretor, onCl
                                     </div>
 
                                     {/* Avaliação */}
-                                    <div className="col-span-6 grid grid-cols-3 gap-2">
+                                    <div className="col-span-12 sm:col-span-6 grid grid-cols-3 gap-2 mt-2 sm:mt-0">
                                         {[
                                             { label: 'Gostou', color: 'border-emerald-200' },
                                             { label: 'Não Gostou', color: 'border-red-200' },
@@ -562,14 +618,14 @@ function VisitItineraryPDF({ visit, properties, allPropertiesMap, corretor, onCl
                         ))}
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-slate-200 flex justify-between items-end">
-                         <div className="space-y-4">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Anotações do Corretor:</p>
-                            <div className="h-16 w-[400px] border border-slate-100 bg-slate-50 rounded-2xl" />
+                    <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-5">
+                         <div className="space-y-3 sm:space-y-4 w-full sm:w-auto">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest">Anotações do Corretor:</p>
+                            <div className="h-16 w-full sm:w-[400px] max-w-full border border-slate-100 bg-slate-50 rounded-2xl" />
                          </div>
-                        <div className="text-right">
-                            <p className="text-[10px] text-slate-400 mb-6 italic">Assinatura do Cliente: ___________________________________________________________</p>
-                            <p className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Documento gerado em {new Date().toLocaleString('pt-BR')}</p>
+                        <div className="text-left sm:text-right w-full sm:w-auto">
+                            <p className="text-[9px] sm:text-[10px] text-slate-400 mb-5 sm:mb-6 italic break-words">Assinatura do Cliente: ___________________________________________</p>
+                            <p className="text-[8px] sm:text-[9px] font-bold text-slate-300 uppercase tracking-wider sm:tracking-widest">Documento gerado em {new Date().toLocaleString('pt-BR')}</p>
                         </div>
                     </div>
                 </div>
