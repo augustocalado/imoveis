@@ -149,21 +149,8 @@ function AdminDashboardContent() {
             const f = filters !== undefined ? filters : adminFilters;
 
             if (search) {
-                const raw = search.trim();
-                const parts = raw.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
-                const isMultiNeighborhood = (raw.includes(',') || raw.includes(';')) && parts.length > 1;
-                const sanitize = (value: string) => value.replace(/[(),]/g, ' ').replace(/\s+/g, ' ').trim();
-                if (isMultiNeighborhood) {
-                    const orFilter = parts
-                        .map((p) => sanitize(p))
-                        .filter(Boolean)
-                        .map((p) => `neighborhood.ilike.%${p}%`)
-                        .join(',');
-                    if (orFilter) query = query.or(orFilter);
-                } else {
-                    const s = sanitize(raw);
-                    query = query.or(`title.ilike.%${s}%,reference_id.ilike.%${s}%,neighborhood.ilike.%${s}%,category.ilike.%${s}%,city.ilike.%${s}%,address.ilike.%${s}%,type.ilike.%${s}%,rooms::text.ilike.%${s}%`);
-                }
+                const s = search.trim();
+                query = query.or(`title.ilike.%${s}%,reference_id.ilike.%${s}%,neighborhood.ilike.%${s}%,category.ilike.%${s}%,city.ilike.%${s}%,address.ilike.%${s}%,type.ilike.%${s}%,rooms::text.ilike.%${s}%`);
             }
 
             if (f?.ref) {
@@ -543,10 +530,25 @@ function AdminDashboardContent() {
 
             {isMobileSearchOpen && (
                 <div className={clsx(
-                    "lg:hidden sticky top-16 z-[55] px-4 py-3 border-b backdrop-blur-xl",
+                    "lg:hidden sticky top-16 z-[55] px-3 sm:px-4 py-3 border-b backdrop-blur-xl max-h-[calc(100dvh-4rem)] overflow-y-auto",
                     isDarkMode ? "bg-[#0f172a]/95 border-slate-800" : "bg-white/95 border-slate-200/80"
                 )}>
-                    <AdminSearchBar />
+                    <GlobalSearch
+                        theme="light"
+                        variant="bar"
+                        onFilterChange={(newFilters) => {
+                            setAdminFilters(newFilters);
+                            fetchProperties(searchTerm, newFilters);
+                            setCurrentTab('imoveis');
+                            router.push('/painel?tab=imoveis', { scroll: false });
+                            setIsMobileSearchOpen(false);
+                        }}
+                        onResetFilters={() => {
+                            setAdminFilters({});
+                            fetchProperties(searchTerm, {});
+                            setIsMobileSearchOpen(false);
+                        }}
+                    />
                 </div>
             )}
 

@@ -49,6 +49,7 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
 
     const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
     const [selectedNeighborhoods, setSelectedNeighborhoods] = useState<string[]>([]);
+    const [neighborhoodText, setNeighborhoodText] = useState('');
     const [selectedPrices, setSelectedPrices] = useState<string[]>([]);
     const [reference, setReference] = useState('');
     const [category, setCategory] = useState<string[]>([]);
@@ -59,7 +60,6 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
     const [seaView, setSeaView] = useState<string[]>([]);
 
     // Dropdown states
-    const [isBairroOpen, setIsBairroOpen] = useState(false);
     const [isCategoryOpen, setIsCategoryOpen] = useState(false);
     const [isRoomsOpen, setIsRoomsOpen] = useState(false);
     const [isPriceOpen, setIsPriceOpen] = useState(false);
@@ -130,7 +130,11 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
         if (refParam) setReference(refParam);
 
         const neighParam = searchParams.get('neighborhood');
-        if (neighParam) setSelectedNeighborhoods(neighParam.split(','));
+        if (neighParam) {
+            const parts = neighParam.split(',').map((p) => p.trim()).filter(Boolean);
+            setSelectedNeighborhoods(parts);
+            setNeighborhoodText(parts.join(', '));
+        }
 
         const catParam = searchParams.get('cat');
         if (catParam) setCategory(catParam.split(','));
@@ -159,10 +163,22 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
         e.preventDefault();
         const maxPrice = selectedPrices.length > 0 ? Math.max(...selectedPrices.map(Number)).toString() : '';
 
+        const normalizeKey = (value: string) =>
+            value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+        const neighborhoodByKey = new Map(neighborhoods.map((n) => [normalizeKey(n), n]));
+        const typedNeighborhoods = neighborhoodText
+            .split(/[,;]+/)
+            .map((p) => p.trim())
+            .filter(Boolean)
+            .map((p) => neighborhoodByKey.get(normalizeKey(p)) || p);
+        const effectiveNeighborhoods = Array.from(new Set(
+            typedNeighborhoods.length > 0 ? typedNeighborhoods : selectedNeighborhoods
+        ));
+
         if (onFilterChange) {
             onFilterChange({
                 ref: reference,
-                neighborhoods: selectedNeighborhoods,
+                neighborhoods: effectiveNeighborhoods,
                 category,
                 rooms,
                 maxPrice,
@@ -177,7 +193,7 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
 
         const params = new URLSearchParams();
         if (reference) params.set('ref', reference);
-        if (selectedNeighborhoods.length > 0) params.set('neighborhood', selectedNeighborhoods.join(','));
+        if (effectiveNeighborhoods.length > 0) params.set('neighborhood', effectiveNeighborhoods.join(','));
         if (category.length > 0) params.set('cat', category.join(','));
         if (rooms.length > 0) params.set('rooms', rooms.join(','));
         if (maxPrice) {
@@ -196,6 +212,7 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
     const handleClearFilters = () => {
         setReference('');
         setSelectedNeighborhoods([]);
+        setNeighborhoodText('');
         setCategory([]);
         setRooms([]);
         setSelectedPrices([]);
@@ -221,6 +238,7 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
 
     const hasAnyFilter = Boolean(
         reference ||
+        neighborhoodText.trim().length > 0 ||
         selectedNeighborhoods.length > 0 ||
         category.length > 0 ||
         rooms.length > 0 ||
@@ -236,7 +254,6 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
     };
 
     const closeAllDropdowns = () => {
-        setIsBairroOpen(false);
         setIsCategoryOpen(false);
         setIsRoomsOpen(false);
         setIsPriceOpen(false);
@@ -327,26 +344,17 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
                     {/* Bairros */}
                     <div className="relative">
                         <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-accent pointer-events-none" />
-                        <button
-                            type="button"
-                            onClick={() => { closeAllDropdowns(); setIsBairroOpen(!isBairroOpen); }}
-                            className={btnBase}
-                        >
-                            <span className={clsx('truncate', selectedNeighborhoods.length === 0 && 'text-white/40')}>
-                                {selectedNeighborhoods.length === 0 ? 'Bairros' : `${selectedNeighborhoods.length} bairro(s)`}
-                            </span>
-                            <ChevronDown className={clsx('h-4 w-4 transition-transform flex-shrink-0 text-white/40', isBairroOpen && 'rotate-180')} />
-                        </button>
-                        {isBairroOpen && (
-                            <>
-                                <div className="fixed inset-0 z-[110]" onClick={() => setIsBairroOpen(false)} />
-                                <div className={dropdownBase}>
-                                    {neighborhoods.map((n) => (
-                                        <CheckboxItem key={n} checked={selectedNeighborhoods.includes(n)} onChange={() => toggle(setSelectedNeighborhoods, n)} labelText={n} />
-                                    ))}
-                                </div>
-                            </>
-                        )}
+                        <input
+                            type="text"
+                            placeholder="Bairros (separe por vírgula)"
+                            aria-label="Bairros"
+                            value={neighborhoodText}
+                            onChange={(e) => setNeighborhoodText(e.target.value)}
+                            className={clsx(
+                                'w-full p-3.5 pl-11 rounded-2xl font-bold text-xs sm:text-sm outline-none focus:ring-2 focus:ring-accent transition-all',
+                                isLight ? 'bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400' : 'bg-white/5 border border-white/10 text-white placeholder:text-white/40'
+                            )}
+                        />
                     </div>
 
                     {/* Tipo do Imóvel */}
@@ -619,26 +627,17 @@ export default function GlobalSearch({ onClose, theme = 'dark', variant = 'bar',
                 {/* Bairros */}
                 <div className="w-full relative">
                     <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-accent pointer-events-none" />
-                    <button
-                        type="button"
-                        onClick={() => { closeAllDropdowns(); setIsBairroOpen(!isBairroOpen); }}
-                        className={btnBase}
-                    >
-                        <span className={clsx('truncate', selectedNeighborhoods.length === 0 && (isLight ? 'text-slate-400' : 'text-white/40'))}>
-                            {selectedNeighborhoods.length === 0 ? 'Bairros' : `${selectedNeighborhoods.length} bairro(s)`}
-                        </span>
-                        <ChevronDown className={clsx('h-4 w-4 transition-transform flex-shrink-0', isBairroOpen && 'rotate-180', isLight ? 'text-slate-400' : 'text-white/40')} />
-                    </button>
-                    {isBairroOpen && (
-                        <>
-                            <div className="fixed inset-0 z-[110]" onClick={() => setIsBairroOpen(false)} />
-                            <div className={dropdownBase}>
-                                {neighborhoods.map((n) => (
-                                    <CheckboxItem key={n} checked={selectedNeighborhoods.includes(n)} onChange={() => toggle(setSelectedNeighborhoods, n)} labelText={n} />
-                                ))}
-                            </div>
-                        </>
-                    )}
+                    <input
+                        type="text"
+                        placeholder="Bairros (separe por vírgula)"
+                        aria-label="Bairros"
+                        value={neighborhoodText}
+                        onChange={(e) => setNeighborhoodText(e.target.value)}
+                        className={clsx(
+                            'w-full p-3.5 pl-11 rounded-2xl font-bold text-xs sm:text-sm outline-none focus:ring-2 focus:ring-accent transition-all',
+                            isLight ? 'bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400' : 'bg-white/5 border border-white/10 text-white placeholder:text-white/40'
+                        )}
+                    />
                 </div>
 
                 {/* Tipo do Imóvel */}
