@@ -385,6 +385,7 @@ function AdminDashboardContent() {
     });
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
     // Trava o scroll do fundo enquanto o menu mobile está aberto
     useEffect(() => {
@@ -492,6 +493,14 @@ function AdminDashboardContent() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                     <button
+                        onClick={() => setIsMobileSearchOpen((v) => !v)}
+                        aria-label="Buscar imóvel"
+                        aria-expanded={isMobileSearchOpen}
+                        className={clsx("h-10 w-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95", isDarkMode ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-200 text-slate-600")}
+                    >
+                        <Search className="h-[18px] w-[18px]" />
+                    </button>
+                    <button
                         onClick={() => { setCurrentTab('crm'); router.push('/painel?tab=crm', { scroll: false }); }}
                         aria-label="Abrir CRM / Leads"
                         className={clsx("relative h-10 w-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95", isDarkMode ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-200 text-slate-600")}
@@ -518,6 +527,15 @@ function AdminDashboardContent() {
                     </button>
                 </div>
             </header>
+
+            {isMobileSearchOpen && (
+                <div className={clsx(
+                    "lg:hidden sticky top-16 z-[55] px-4 py-3 border-b backdrop-blur-xl",
+                    isDarkMode ? "bg-[#0f172a]/95 border-slate-800" : "bg-white/95 border-slate-200/80"
+                )}>
+                    <AdminSearchBar />
+                </div>
+            )}
 
             {/* Sidebar */}
             <aside className={clsx(
