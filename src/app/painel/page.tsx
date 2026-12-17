@@ -149,8 +149,21 @@ function AdminDashboardContent() {
             const f = filters !== undefined ? filters : adminFilters;
 
             if (search) {
-                const s = search.trim();
-                query = query.or(`title.ilike.%${s}%,reference_id.ilike.%${s}%,neighborhood.ilike.%${s}%,category.ilike.%${s}%,city.ilike.%${s}%,address.ilike.%${s}%,type.ilike.%${s}%,rooms::text.ilike.%${s}%`);
+                const raw = search.trim();
+                const parts = raw.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
+                const isMultiNeighborhood = (raw.includes(',') || raw.includes(';')) && parts.length > 1;
+                const sanitize = (value: string) => value.replace(/[(),]/g, ' ').replace(/\s+/g, ' ').trim();
+                if (isMultiNeighborhood) {
+                    const orFilter = parts
+                        .map((p) => sanitize(p))
+                        .filter(Boolean)
+                        .map((p) => `neighborhood.ilike.%${p}%`)
+                        .join(',');
+                    if (orFilter) query = query.or(orFilter);
+                } else {
+                    const s = sanitize(raw);
+                    query = query.or(`title.ilike.%${s}%,reference_id.ilike.%${s}%,neighborhood.ilike.%${s}%,category.ilike.%${s}%,city.ilike.%${s}%,address.ilike.%${s}%,type.ilike.%${s}%,rooms::text.ilike.%${s}%`);
+                }
             }
 
             if (f?.ref) {

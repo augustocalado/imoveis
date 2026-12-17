@@ -26,7 +26,8 @@ export default function AdminSearchBar() {
 
     useEffect(() => {
         const fetchResults = async () => {
-            if (searchTerm.trim().length < 2) {
+            const raw = searchTerm.trim();
+            if (raw.length < 2) {
                 setResults([]);
                 setIsSearching(false);
                 return;
@@ -36,13 +37,39 @@ export default function AdminSearchBar() {
             setIsOpen(true);
 
             try {
-                const { data, error } = await supabase
+                const parts = raw
+                    .split(/[,;]+/)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                const isMultiNeighborhood = raw.includes(',') || raw.includes(';') || parts.length > 1;
+                const sanitize = (s: string) => s.replace(/[(),]/g, ' ').replace(/\s+/g, ' ').trim();
+
+                let query = supabase
                     .from('properties')
                     .select('id, title, reference_id, neighborhood, city')
-                    .or(`title.ilike.%${searchTerm}%,reference_id.ilike.%${searchTerm}%,neighborhood.ilike.%${searchTerm}%`)
                     .in('status', ['disponivel', 'disponível', 'Disponivel', 'Disponível', 'DISPONIVEL', 'DISPONÍVEL'])
                     .order('created_at', { ascending: false })
-                    .limit(8);
+                    .limit(20);
+
+                if (isMultiNeighborhood && parts.length > 0) {
+                    const orFilter = parts
+                        .map((p) => sanitize(p))
+                        .filter(Boolean)
+                        .map((p) => `neighborhood.ilike.%${p}%`)
+                        .join(',');
+                    if (orFilter) {
+                        query = query.or(orFilter);
+                    } else {
+                        setResults([]);
+                        setIsSearching(false);
+                        return;
+                    }
+                } else {
+                    const s = sanitize(raw);
+                    query = query.or(`title.ilike.%${s}%,reference_id.ilike.%${s}%,neighborhood.ilike.%${s}%`);
+                }
+
+                const { data, error } = await query;
 
                 if (!error) {
                     setResults(data || []);
@@ -79,7 +106,7 @@ export default function AdminSearchBar() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onFocus={() => searchTerm.length >= 2 && setIsOpen(true)}
-                    placeholder="Buscar por ref, título ou bairro..."
+                    placeholder="Buscar ref, título ou bairros (separe por vírgula)..."
                     className="w-full bg-white border border-slate-200 pl-11 pr-10 py-2.5 rounded-xl text-base sm:text-sm font-medium text-slate-700 outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-300 transition-all placeholder:text-slate-400"
                 />
                 {searchTerm && (
