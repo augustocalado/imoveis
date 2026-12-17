@@ -674,19 +674,21 @@ export default function EditarImovel() {
                     </nav>
                 </div>
 
-                <div className="mt-auto p-5 sm:p-8 space-y-3 sm:space-y-4 bg-black/20">
+                <div className="mt-auto p-4 sm:p-5 border-t border-white/10 space-y-3">
                     <button
+                        type="button"
                         onClick={async () => {
                             await supabase.auth.signOut();
                             router.push('/login');
                         }}
-                        className="w-full flex items-center gap-4 p-5 rounded-2xl text-white/40 hover:text-white hover:bg-red-500/80 transition-all group shadow-lg overflow-hidden relative"
+                        className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-red-500/15 border border-white/10 hover:border-red-400/40 text-white/80 hover:text-white transition-all duration-200 group active:scale-[0.98]"
                     >
-                        <div className="absolute inset-0 bg-gradient-to-r from-red-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <LogOut className="h-5 w-5 text-white/10 group-hover:text-white relative z-10" />
-                        <span className="text-xs font-black uppercase tracking-[0.3em] relative z-10">Encerrar Sessão</span>
+                        <span className="h-7 w-7 rounded-lg bg-red-500/15 text-red-400 group-hover:bg-red-500 group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+                            <LogOut className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="text-xs font-bold uppercase tracking-wider whitespace-nowrap">Encerrar Sessão</span>
                     </button>
-                    <div className="text-[9px] font-black text-white/10 uppercase tracking-[0.5em] text-center">Version 4.2.0 • Premium</div>
+                    <p className="text-[10px] font-medium text-white/30 uppercase tracking-[0.22em] text-center">Versão 4.2.0 • KF Imóveis</p>
                 </div>
             </aside>
 
