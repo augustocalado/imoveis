@@ -167,7 +167,7 @@ export default function AdminSearchBar() {
             </div>
 
             {isOpen && (searchTerm.length >= 2) && (
-                <div className="absolute top-full left-0 right-0 bg-white border border-t-0 border-slate-100 rounded-b-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="absolute top-full left-0 right-0 z-[150] bg-white border border-t-0 border-slate-100 rounded-b-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                     {isSearching ? (
                         <div className="p-8 flex flex-col items-center justify-center gap-3">
                             <Loader2 className="h-6 w-6 text-[#10b981] animate-spin" />

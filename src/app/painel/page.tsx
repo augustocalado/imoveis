@@ -680,7 +680,7 @@ function AdminDashboardContent() {
             <main className="flex-1 flex flex-col min-w-0 min-h-[calc(100dvh-64px)] lg:min-h-screen">
                 {/* Header Desktop */}
                 <header className={clsx(
-                    "hidden lg:flex h-[72px] border-b items-center justify-between px-8 sticky top-0 z-40 transition-all",
+                    "hidden lg:flex h-[72px] border-b items-center justify-between px-8 sticky top-0 z-[60] transition-all",
                     isDarkMode ? "bg-[#0f172a]/90 backdrop-blur-xl border-slate-800" : "bg-white/90 backdrop-blur-xl border-slate-200/80"
                 )}>
                     <div className="flex items-center gap-6 min-w-0">
@@ -923,7 +923,7 @@ function AdminDashboardContent() {
                                 </div>
                             </div>
 
-                            <div className={clsx("p-3 sm:p-4 md:p-5 rounded-2xl border shadow-sm", isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200/80")}>
+                            <div className={clsx("relative z-20 p-3 sm:p-4 md:p-5 rounded-2xl border shadow-sm", isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200/80")}>
                                 <div className="flex items-center justify-between mb-4 px-1 gap-3">
                                     <div className="flex items-center gap-2 shrink-0">
                                         <Filter className="h-4 w-4 text-slate-400" />
